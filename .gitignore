@@ -1,0 +1,9 @@
+node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+private/
+.DS_Store
+*.log
+*.local
+
+.zcode/

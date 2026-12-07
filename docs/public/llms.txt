@@ -1,0 +1,44 @@
+# Hermes Router
+
+> Self-hosted, OpenAI-compatible multi-provider AI gateway in a single Rust binary. Wallet billing, per-user keys, routing, failover and an embedded console.
+
+- Version: 0.0.1 (initial public release)
+- License: AGPL-3.0-only
+- Repository: https://github.com/lioisme/hermes-router
+- Website: https://hermesrouter.org
+
+## Start
+
+- [What is Hermes Router](https://hermesrouter.org/guide/what-is-hermes-router.html)
+- [Quickstart](https://hermesrouter.org/guide/quickstart.html)
+- [Installation](https://hermesrouter.org/guide/install.html)
+- [Configuration](https://hermesrouter.org/guide/configure.html)
+- [Connect a client](https://hermesrouter.org/guide/clients.html)
+
+## Concepts
+
+- [Architecture](https://hermesrouter.org/concepts/architecture.html)
+- [Routing and failover](https://hermesrouter.org/concepts/routing.html)
+- [Billing and wallet](https://hermesrouter.org/concepts/billing.html)
+- [Credentials and security](https://hermesrouter.org/concepts/security.html)
+
+## Migrate
+
+- [From NewAPI](https://hermesrouter.org/migrate/newapi.html)
+- [From Sub2API](https://hermesrouter.org/migrate/sub2api.html)
+- [From one-api](https://hermesrouter.org/migrate/one-api.html)
+- [Migration skill](https://hermesrouter.org/skills/migrate-to-hermes-router.md)
+- [Migration importer](https://hermesrouter.org/tools/migrate.mjs)
+
+## Reference
+
+- [API surface](https://hermesrouter.org/reference/api.html)
+- [Built-in drivers](https://hermesrouter.org/reference/drivers.html)
+- [FAQ](https://hermesrouter.org/reference/faq.html)
+- [License and name](https://hermesrouter.org/legal.html)
+
+## Known limits
+
+- One SQLite writer; one supported instance.
+- `least_cost` and `fill_first` have current behavior gaps.
+- API keys, passwords, subscriptions and historical logs are not importable.

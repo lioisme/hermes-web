@@ -1,0 +1,102 @@
+---
+title: 設定
+description: 設定の優先順位、CLI フラグ、非シークレット環境変数、データディレクトリ、ヘルスエンドポイント、コンソールで管理する設定。
+---
+
+# 設定
+
+Hermes Router は設定を次の順序で読みます。
+
+**CLI 引数 > 環境変数 > 設定ファイル（`--config`）> 既定値。**
+
+設定ファイルは JSON で、任意の `jwt_secret` と `channel_secret` を含みます。環境変数が優先します。設定ファイルがなくてもエラーではありません。ほとんどの運用設定は実行中にコンソールでも変更できます。それらはデータベースに保存され、実装が許す範囲で再起動なしに反映されます。
+
+## CLI
+
+| フラグ | 意味 |
+|---|---|
+| `--db <path>` | SQLite データベースのパス。既定: 作業ディレクトリの `hermes-router.db`。 |
+| `--config <path>` | 任意の設定ファイル。 |
+| `--bind <addr>` | リッスンアドレス。既定: `0.0.0.0`。 |
+| `--port <port>` | リッスンポート。既定: `2017`。 |
+| `--public-base-url <url>` | リンクとコールバックに使う公開オリジン。空ならリクエストのホストから導出。 |
+| `--trusted-proxy <cidr>` | 信頼するリバースプロキシの CIDR。繰り返し指定でき、追加されます。ループバックは常に信頼。 |
+| `migrate` | オフラインのスキーママイグレーションサブコマンド。 |
+
+```bash
+./hermes-router --db /data/hermes-router.db --bind 127.0.0.1 --port 2017
+./hermes-router migrate --db /data/hermes-router.db
+```
+
+## 環境変数
+
+通常のデプロイで重要なキーです。コメント付きの完全な一覧はリポジトリの `.env.example` にあります。
+
+| 変数 | 既定値 | 備考 |
+|---|---|---|
+| `DATABASE_URL` | `hermes-router.db` | SQLite ファイルパス。 |
+| `BIND_ADDR` | `0.0.0.0` | リッスンアドレス。 |
+| `PORT` | `2017` | リッスンポート。 |
+| `HERMES_ROUTER_ENV` | `dev` | `production` は `Secure` Cookie を設定し、データ分岐ガードを有効にします。ログは別途設定します。 |
+| `HERMES_ROUTER_DEPLOYMENT_ROLE` | `standalone` | `standalone`、`staging`、`test-replica`。`/ready` が公開。 |
+| `HERMES_ROUTER_PUBLIC_BASE_URL` | 空 | 外部オリジン。不正な値は起動時に失敗します。 |
+| `HERMES_ROUTER_TRUSTED_PROXIES` | 空 | カンマ区切りの CIDR。 |
+| `HERMES_ROUTER_CHANNEL_SECRET` | 自動 | 上流認証情報、決済、メールの暗号文用マスターキー。空なら `hermes-router.secret` を生成。 |
+| `JWT_SECRET` | 自動 | HS256 署名キー。空なら `hermes-router.jwt-secret` を生成。 |
+| `JWT_SECRET_OLD` | 空 | ローテーション中にアクセストークンで受け入れる以前の JWT キー。リフレッシュトークンは現在のキーが必要です。 |
+| `DB_MAX_CONNECTIONS` | `8` | SQLite 接続プール。 |
+| `HERMES_ROUTER_DB_BUSY_TIMEOUT_MS` | `10000` | 単一ライターを待つ時間。 |
+| `HERMES_ROUTER_METRICS_TOKEN` | 空 | リモート `/metrics` 用の Bearer トークン。空ならループバック専用。 |
+| `HERMES_ROUTER_LOG_FORMAT` | text | 構造化ログには `json`。 |
+| `HERMES_ROUTER_LOG_DIR` | 空 | 日次ローテーションするログディレクトリ。空なら stdout のみ。 |
+| `STATIC_DIR` | 空 | 埋め込みコピーの代わりにファイルシステムのディレクトリからコンソールを配信。 |
+| `RUST_LOG` | `info` | トレーシングフィルター。 |
+| `MIMALLOC_PURGE_DELAY` | — | `0` はメモリを速やかに返却。予測可能な RSS に有用。 |
+
+::: danger シークレットはデータディレクトリに残る
+`HERMES_ROUTER_CHANNEL_SECRET` と `JWT_SECRET` はデータベースから復元できません。`hermes-router.secret` と `hermes-router.jwt-secret` をデータベースと一緒にバックアップしてください。マスターキーなしで復元すると、上流認証情報を復号できなくなります。
+:::
+
+## 優先順位の例
+
+```bash
+# 環境変数は 2018、CLI は 2019。
+PORT=2018 ./hermes-router --port 2019
+# listens on 2019
+```
+
+## データディレクトリ
+
+| ファイル | 目的 |
+|---|---|
+| `hermes-router.db` | SQLite データベース（WAL モード）。 |
+| `hermes-router.db-wal`, `-shm` | WAL と共有メモリのファイル。 |
+| `hermes-router.secret` | 認証情報、決済、メールの暗号文用マスターキー。 |
+| `hermes-router.jwt-secret` | JWT 署名キー。 |
+| `hermes-router.installed` | インストールマーカー。初回起動の初期化を冪等にします。 |
+| `{db}.lock` | 単一インスタンス用のファイルリース。 |
+| `{db}.pending-restore` | 再起動を待つアップロード済みデータベース。 |
+
+このディレクトリをキャッシュとして扱わないでください。削除すると、インストール、ユーザー、台帳、認証情報を復号する能力が失われます。
+
+## ヘルスと可観測性
+
+| エンドポイント | 認証 | 意味 |
+|---|---|---|
+| `GET /health` | なし | ライブネス。常に 200 を返し、バージョン、デプロイロール、アクティブなプロバイダー数を報告します（カウントクエリ失敗時は `-1`）。 |
+| `GET /ready` | なし | 実際のデータベース往復。データベースが利用不可またはビジーなら `503`。マスターシークレットの劣化も報告。 |
+| `GET /metrics` | ループバックまたはトークン | Prometheus テキスト形式。 |
+| `GET /api/v1/public/config` | なし | 公開機能スイッチ。 |
+
+コンテナやロードバランサーのチェックにはレディネスのエンドポイントを使ってください。ライブネスはプロバイダー数クエリが失敗しても 200 を返すため、データベースの一時的な問題で回復可能なプロセスが再起動されません。
+
+## コンソールで管理する設定
+
+実行時設定はデータベースに保存され、**システム設定**で編集します。例: 登録スイッチ、ユーザー名ポリシー、`max_api_keys_per_user`、`models_public`、プロトコル変換、決済と出金のスイッチ、価格/カタログの同期間隔、信頼するプロキシ CIDR。メトリクスの公開はプロセスレベルの設定（`HERMES_ROUTER_METRICS_TOKEN`）で、コンソール設定ではありません。
+
+これらの値の正はコンソールです。環境変数はブートストラップとプロセスレベルの設定です。コンソールで設定を変更したときに、競合する環境変数を固定して環境側が勝つと期待しないでください。プロセスレベルの値は起動時に読まれ、実行時設定はリクエストごとに読まれます。
+
+## 次に読む
+
+- [クライアントの接続](./clients.md) — 各 SDK のベース URL とヘッダー。
+- [運用と監視](./operate.md) — バックアップ、マイグレーション、監視チェックリスト。

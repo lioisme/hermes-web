@@ -1,0 +1,102 @@
+---
+title: 설정
+description: 설정 우선순위, CLI 플래그, 비밀이 아닌 환경 변수, 데이터 디렉터리, 상태 엔드포인트, 콘솔에 저장되는 설정을 설명합니다.
+---
+
+# 설정
+
+Hermes Router는 다음 순서로 설정을 읽습니다:
+
+**CLI 인수 > 환경 변수 > 설정 파일(`--config`) > 기본값.**
+
+설정 파일은 JSON이며 선택적 `jwt_secret`과 `channel_secret`을 포함합니다. 환경 변수가 우선합니다. 설정 파일이 없어도 오류가 아닙니다. 대부분의 운영 설정은 런타임에 콘솔에서 바꿀 수 있습니다. 이런 설정은 데이터베이스에 저장되며 구현이 허용하는 범위에서 재시작 없이 적용됩니다.
+
+## CLI
+
+| 플래그 | 의미 |
+|---|---|
+| `--db <path>` | SQLite 데이터베이스 경로. 기본값: 작업 디렉터리의 `hermes-router.db`. |
+| `--config <path>` | 선택적 설정 파일. |
+| `--bind <addr>` | 수신 주소. 기본값: `0.0.0.0`. |
+| `--port <port>` | 수신 포트. 기본값: `2017`. |
+| `--public-base-url <url>` | 링크와 콜백에 사용할 공개 오리진. 비어 있으면 요청 호스트에서 유도합니다. |
+| `--trusted-proxy <cidr>` | 신뢰할 리버스 프록시 CIDR. 반복 지정할 수 있으며 추가됩니다. 루프백은 항상 신뢰합니다. |
+| `migrate` | 오프라인 스키마 마이그레이션 하위 명령. |
+
+```bash
+./hermes-router --db /data/hermes-router.db --bind 127.0.0.1 --port 2017
+./hermes-router migrate --db /data/hermes-router.db
+```
+
+## 환경 변수
+
+일반적인 배포에 중요한 키들입니다. 주석이 포함된 전체 목록은 저장소의 `.env.example`에 있습니다.
+
+| 변수 | 기본값 | 참고 |
+|---|---|---|
+| `DATABASE_URL` | `hermes-router.db` | SQLite 파일 경로. |
+| `BIND_ADDR` | `0.0.0.0` | 수신 주소. |
+| `PORT` | `2017` | 수신 포트. |
+| `HERMES_ROUTER_ENV` | `dev` | `production`은 `Secure` 쿠키를 설정하고 데이터 분기 가드를 켭니다. 로깅은 별도로 설정합니다. |
+| `HERMES_ROUTER_DEPLOYMENT_ROLE` | `standalone` | `standalone`, `staging`, `test-replica`; `/ready`가 노출합니다. |
+| `HERMES_ROUTER_PUBLIC_BASE_URL` | 비어 있음 | 외부 오리진. 잘못된 값은 시작 시 실패합니다. |
+| `HERMES_ROUTER_TRUSTED_PROXIES` | 비어 있음 | 쉼표로 구분한 CIDR. |
+| `HERMES_ROUTER_CHANNEL_SECRET` | 자동 | 업스트림 자격 증명, 결제, 메일 암호문의 마스터 키. 비어 있으면 `hermes-router.secret`을 생성합니다. |
+| `JWT_SECRET` | 자동 | HS256 서명 키. 비어 있으면 `hermes-router.jwt-secret`을 생성합니다. |
+| `JWT_SECRET_OLD` | 비어 있음 | 키 교체 중 액세스 토큰에 허용되는 이전 JWT 키. 리프레시 토큰은 현재 키가 필요합니다. |
+| `DB_MAX_CONNECTIONS` | `8` | SQLite 연결 풀. |
+| `HERMES_ROUTER_DB_BUSY_TIMEOUT_MS` | `10000` | 단일 쓰기자를 기다리는 시간. |
+| `HERMES_ROUTER_METRICS_TOKEN` | 비어 있음 | 원격 `/metrics`용 Bearer 토큰. 비어 있으면 루프백만 허용합니다. |
+| `HERMES_ROUTER_LOG_FORMAT` | text | `json`이면 구조화 로그. |
+| `HERMES_ROUTER_LOG_DIR` | 비어 있음 | 일별로 순환하는 로그 디렉터리. 비어 있으면 stdout만 사용합니다. |
+| `STATIC_DIR` | 비어 있음 | 내장 복사본 대신 파일 시스템 디렉터리에서 콘솔을 제공합니다. |
+| `RUST_LOG` | `info` | 트레이싱 필터. |
+| `MIMALLOC_PURGE_DELAY` | — | `0`은 메모리를 즉시 반환합니다. 예측 가능한 RSS에 유용합니다. |
+
+::: danger 비밀 값은 데이터 디렉터리에 남습니다
+`HERMES_ROUTER_CHANNEL_SECRET`과 `JWT_SECRET`은 데이터베이스에서 복구할 수 없습니다. 데이터베이스와 함께 `hermes-router.secret`과 `hermes-router.jwt-secret`을 백업하세요. 마스터 키 없이 복원하면 업스트림 자격 증명을 복호화할 수 없습니다.
+:::
+
+## 우선순위 예시
+
+```bash
+# 환경 변수 2018, CLI 2019.
+PORT=2018 ./hermes-router --port 2019
+# listens on 2019
+```
+
+## 데이터 디렉터리
+
+| 파일 | 용도 |
+|---|---|
+| `hermes-router.db` | SQLite 데이터베이스(WAL 모드). |
+| `hermes-router.db-wal`, `-shm` | WAL 및 공유 메모리 파일. |
+| `hermes-router.secret` | 자격 증명, 결제, 메일 암호문의 마스터 키. |
+| `hermes-router.jwt-secret` | JWT 서명 키. |
+| `hermes-router.installed` | 설치 마커. 최초 부팅 초기화를 멱등하게 합니다. |
+| `{db}.lock` | 단일 인스턴스 파일 임대. |
+| `{db}.pending-restore` | 재시작을 기다리는 업로드된 데이터베이스. |
+
+이 디렉터리를 캐시로 취급하지 마세요. 삭제하면 설치, 사용자, 원장, 자격 증명 복호화 능력이 모두 사라집니다.
+
+## 상태와 관측성
+
+| 엔드포인트 | 인증 | 의미 |
+|---|---|---|
+| `GET /health` | 없음 | 라이브니스. 항상 200을 반환하고 버전, 배포 역할, 활성 공급자 수를 보고합니다(집계 쿼리 실패 시 `-1`). |
+| `GET /ready` | 없음 | 실제 데이터베이스 왕복. 데이터베이스를 사용할 수 없거나 바쁘면 `503`. 마스터 비밀 값 저하도 보고합니다. |
+| `GET /metrics` | 루프백 또는 토큰 | Prometheus 텍스트 형식. |
+| `GET /api/v1/public/config` | 없음 | 공개 기능 스위치. |
+
+컨테이너나 로드 밸런서 검사에는 레디니스를 넣으세요. 라이브니스는 공급자 수 쿼리가 실패해도 200을 반환하므로 데이터베이스가 잠깐 흔들릴 때 스스로 회복할 수 있는 프로세스를 재시작하지 않습니다.
+
+## 콘솔에 저장되는 설정
+
+런타임 설정은 데이터베이스에 저장되며 **시스템 설정**에서 편집합니다. 예: 등록 스위치, 사용자 이름 정책, `max_api_keys_per_user`, `models_public`, 프로토콜 변환, 결제 및 출금 스위치, 가격/카탈로그 동기화 주기, 신뢰할 프록시 CIDR. 메트릭 노출은 프로세스 수준 설정(`HERMES_ROUTER_METRICS_TOKEN`)이며 콘솔 설정이 아닙니다.
+
+이 값들의 기준은 콘솔입니다. 환경 변수는 부트스트랩 및 프로세스 수준 설정입니다. 콘솔에서 설정을 바꾼 뒤 충돌하는 환경 변수를 함께 고정하고 환경 변수가 이기기를 기대하지 마세요. 프로세스 수준 값은 시작 시 읽고, 런타임 설정은 요청마다 읽습니다.
+
+## 다음
+
+- [클라이언트 연결](./clients.md) — 각 SDK의 베이스 URL과 헤더.
+- [운영과 모니터링](./operate.md) — 백업, 마이그레이션, 모니터링 체크리스트.

@@ -1,0 +1,133 @@
+---
+title: Installation
+description: Docker, release binaries for eight targets, the Android Magisk module, and building from source. Includes upgrade, backup and systemd notes.
+---
+
+# Installation
+
+Pick the deployment shape that matches the host. All of them run the same binary and create the same data directory layout.
+
+## Docker (recommended)
+
+```bash
+docker run -d --name hermes-router \
+  -p 2017:2017 -v hermes-router-data:/data \
+  ghcr.io/lioisme/hermes-router:latest
+```
+
+- Multi-arch: `linux/amd64` and `linux/arm64`.
+- No environment variables are required. The database, master key and JWT key are generated inside the volume on first start.
+- The published image is assembled from a prebuilt binary on a `scratch` base. The repository `Dockerfile` is for source builds and CI, not required in production.
+- Health check: `GET /ready`. The `scratch` release image has no shell, so configure the probe in your orchestrator; the source-build `Dockerfile` includes a 30 s start period.
+
+If you need to override the database path or bind address, add flags or environment variables; see [Configuration](./configure.md).
+
+## Release binaries
+
+Download the archive for your platform from [Releases](https://github.com/lioisme/hermes-router/releases). Eight targets are published:
+
+| OS | Architectures | Notes |
+|---|---|---|
+| Linux | amd64, arm64 | Static musl binaries |
+| macOS | amd64, arm64 | — |
+| Windows | amd64, arm64 | — |
+| Android | amd64, arm64 | Archive includes `libc++_shared.so` |
+
+```bash
+tar xzf hermes-router-server-linux-amd64.tar.gz
+cd hermes-router-server-linux-amd64
+./hermes-router --port 2017
+```
+
+On Android, the shared C++ runtime must be on the library path:
+
+```bash
+cd hermes-router-server-android-arm64
+LD_LIBRARY_PATH=. ./hermes-router --port 2017
+```
+
+## Magisk module (Android)
+
+1. Flash `hermes-router-magisk-arm64-v8a.zip` (or `x86_64`) in the Magisk app.
+2. Reboot. The gateway starts on boot.
+3. Logs: `/data/adb/hermes-router/server.log`.
+4. Optional settings: `/data/adb/hermes-router/config.env`, created on first boot with working defaults.
+5. After boot, run `/data/adb/modules/hermes-router/verify.sh` to check `/ready` and print the log tail.
+
+The module requires Magisk `25000` or newer and refuses an ABI mismatch at install time. Upgrades run the offline schema migration first and fail closed if it does not pass.
+
+## Build from source
+
+Two repositories must be siblings: `hermes-router` and `hermes-core`. The core revision is pinned in `.github/hermes-core-revision`.
+
+```bash
+git clone https://github.com/lioisme/hermes-router.git hermes-router
+git clone https://github.com/lioisme/hermes-core.git hermes-core
+cd hermes-router
+git -C ../hermes-core checkout --detach "$(tr -d '\r\n' < .github/hermes-core-revision)"
+cd webui && npm ci && npm run build && cd ..
+cargo build --release -p hermes-router-server
+# binary: target/release/hermes-router
+```
+
+::: warning Build the frontend first
+`webui/dist` is a compile-time input for `rust-embed`. Without it, every Cargo command that builds the server fails. After changing frontend source, rebuild `webui/dist` and recompile the gateway; editing the source alone does not change the embedded console.
+:::
+
+The workspace uses Rust `1.96.0` (pinned by `rust-toolchain.toml`) and Node.js `>= 22` for the console.
+
+## Run under systemd (example)
+
+```ini
+[Unit]
+Description=Hermes Router
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hermes
+Group=hermes
+WorkingDirectory=/var/lib/hermes-router
+ExecStart=/opt/hermes-router/hermes-router --db /var/lib/hermes-router/hermes-router.db --bind 127.0.0.1 --port 2017
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/hermes-router
+
+[Install]
+WantedBy=multi-user.target
+```
+
+This unit is an example, not a shipped artifact. Keep the data directory writable by the service user and do not run two processes against the same database.
+
+## Upgrade
+
+1. Stop the old process. The running server holds a database lease; migrations are offline.
+2. Back up the **whole** data directory, not just the database:
+   ```bash
+   cp -a /data /data.bak-$(date +%F)
+   ```
+   The directory contains `hermes-router.db`, `hermes-router.secret` and `hermes-router.jwt-secret`. A database copy without the master key cannot decrypt upstream credentials.
+3. Run the migration against the existing database:
+   ```bash
+   ./hermes-router migrate --db /data/hermes-router.db
+   ```
+   It performs a schema parity check and does not apply further changes when the check fails (legacy generations are repaired before the check). It writes the new schema generation only on success.
+4. Start the new binary and check `GET /ready`.
+
+The Magisk module and the release process apply the same order. There is no runtime auto-migration.
+
+## Reverse proxy notes
+
+- Set `--public-base-url` to the external origin so generated links and OAuth callbacks use the right host.
+- Put the proxy CIDR in `--trusted-proxy` or the `HERMES_ROUTER_TRUSTED_PROXIES` variable; loopback is always trusted.
+- Disable response buffering for streaming routes. With Nginx, `proxy_buffering off;` on the gateway location is enough.
+- `/metrics` is loopback-only unless `HERMES_ROUTER_METRICS_TOKEN` is set and sent as a Bearer token or `x-metrics-token` header.
+
+## Next
+
+- [Configuration](./configure.md) — every flag and non-secret environment variable.
+- [Operate and monitor](./operate.md) — health, backups and migration.

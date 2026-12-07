@@ -1,0 +1,102 @@
+---
+title: 配置
+description: 配置优先级、CLI 参数、非密钥环境变量、数据目录、健康端点，以及保存在控制台里的运行期设置。
+---
+
+# 配置
+
+Hermes Router 按一个顺序读配置：
+
+**命令行参数 > 环境变量 > 配置文件（`--config`） > 默认值。**
+
+配置文件是 JSON，可含 `jwt_secret` 与 `channel_secret`；环境变量优先。配置文件缺失不是错误。多数运营设置可以在控制台运行期修改；它们存在数据库里，能热生效的地方无需重启。
+
+## CLI
+
+| 参数 | 含义 |
+|---|---|
+| `--db <path>` | SQLite 数据库路径。默认工作目录下的 `hermes-router.db`。 |
+| `--config <path>` | 可选配置文件。 |
+| `--bind <addr>` | 监听地址。默认 `0.0.0.0`。 |
+| `--port <port>` | 监听端口。默认 `2017`。 |
+| `--public-base-url <url>` | 公开 origin，用于链接与回调。留空表示从请求 host 推导。 |
+| `--trusted-proxy <cidr>` | 受信反向代理 CIDR；可重复，逐个追加；环回始终受信。 |
+| `migrate` | 离线 schema 迁移子命令。 |
+
+```bash
+./hermes-router --db /data/hermes-router.db --bind 127.0.0.1 --port 2017
+./hermes-router migrate --db /data/hermes-router.db
+```
+
+## 环境变量
+
+以下是正常部署需要关心的键。完整清单与注释见仓库的 `.env.example`。
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `DATABASE_URL` | `hermes-router.db` | SQLite 文件路径。 |
+| `BIND_ADDR` | `0.0.0.0` | 监听地址。 |
+| `PORT` | `2017` | 监听端口。 |
+| `HERMES_ROUTER_ENV` | `dev` | `production` 会设置 `Secure` Cookie 并启用数据分叉守卫；日志另行配置。 |
+| `HERMES_ROUTER_DEPLOYMENT_ROLE` | `standalone` | `standalone`、`staging` 或 `test-replica`；`/ready` 会暴露该值。 |
+| `HERMES_ROUTER_PUBLIC_BASE_URL` | 空 | 外部 origin；非法值启动失败。 |
+| `HERMES_ROUTER_TRUSTED_PROXIES` | 空 | 逗号分隔的 CIDR。 |
+| `HERMES_ROUTER_CHANNEL_SECRET` | 自动 | 上游凭证、支付与邮件密文的主密钥。留空则生成 `hermes-router.secret`。 |
+| `JWT_SECRET` | 自动 | HS256 签名密钥。留空则生成 `hermes-router.jwt-secret`。 |
+| `JWT_SECRET_OLD` | 空 | 轮换期间访问令牌仍接受的旧 JWT 密钥；刷新令牌必须使用当前密钥。 |
+| `DB_MAX_CONNECTIONS` | `8` | SQLite 连接池。 |
+| `HERMES_ROUTER_DB_BUSY_TIMEOUT_MS` | `10000` | 等待单写者的时间。 |
+| `HERMES_ROUTER_METRICS_TOKEN` | 空 | 远程 `/metrics` 的 Bearer token；空表示仅环回。 |
+| `HERMES_ROUTER_LOG_FORMAT` | text | `json` 输出结构化日志。 |
+| `HERMES_ROUTER_LOG_DIR` | 空 | 按日滚动日志目录；空表示只写 stdout。 |
+| `STATIC_DIR` | 空 | 从文件系统提供控制台，而不是内嵌副本。 |
+| `RUST_LOG` | `info` | tracing 过滤器。 |
+| `MIMALLOC_PURGE_DELAY` | — | `0` 及时归还内存，便于稳定 RSS。 |
+
+::: danger 密钥必须跟数据目录一起备份
+`HERMES_ROUTER_CHANNEL_SECRET` 与 `JWT_SECRET` 无法从数据库反推。备份时必须同时带走 `hermes-router.secret` 与 `hermes-router.jwt-secret`。只恢复数据库，会导致上游凭证无法解密。
+:::
+
+## 优先级示例
+
+```bash
+# 环境变量写 2018；命令行写 2019。
+PORT=2018 ./hermes-router --port 2019
+# 实际监听 2019
+```
+
+## 数据目录
+
+| 文件 | 用途 |
+|---|---|
+| `hermes-router.db` | SQLite 数据库（WAL）。 |
+| `hermes-router.db-wal`、`-shm` | WAL 与共享内存文件。 |
+| `hermes-router.secret` | 凭证、支付、邮件密文的主密钥。 |
+| `hermes-router.jwt-secret` | JWT 签名密钥。 |
+| `hermes-router.installed` | 安装标记，使首次启动初始化幂等。 |
+| `{db}.lock` | 单实例文件租约。 |
+| `{db}.pending-restore` | 等待重启接管的已上传数据库。 |
+
+不要把它当缓存。删除它就删除了安装、用户、账本，以及解密凭证的能力。
+
+## 健康与可观测性
+
+| 端点 | 鉴权 | 含义 |
+|---|---|---|
+| `GET /health` | 无 | 存活；始终返回 200，报告版本、部署角色与活跃提供商数（查询失败时为 `-1`）。 |
+| `GET /ready` | 无 | 真实数据库往返；数据库不可用或忙时返回 `503`。还会报告主密钥降级。 |
+| `GET /metrics` | 环回或 token | Prometheus 文本格式。 |
+| `GET /api/v1/public/config` | 无 | 公开功能开关。 |
+
+容器或负载均衡检查用 `/ready`。存活检查在提供商计数查询失败时仍返回 200，避免数据库抖动导致一个本可自愈的进程被重启。
+
+## 保存在控制台里的设置
+
+运行期设置存在数据库里，在**系统设置**中编辑。例如：注册开关、用户名策略、`max_api_keys_per_user`、`models_public`、协议转换、支付与提现开关、价格/目录同步间隔、受信代理 CIDR。指标暴露是进程级设置（`HERMES_ROUTER_METRICS_TOKEN`），不是控制台设置。
+
+这些值以控制台为准；环境变量是启动与进程级设置。在控制台改过的开关，不要再用冲突的环境变量去覆盖——进程级值在启动时读取，运行期设置按请求读取。
+
+## 下一步
+
+- [接入客户端](./clients.md) — 每个 SDK 的 Base URL 与请求头。
+- [运维与监控](./operate.md) — 备份、迁移与监控清单。
