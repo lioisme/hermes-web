@@ -1,0 +1,74 @@
+name: Publish to GitHub Pages
+
+# 手动触发:发布是对外动作,只由业主在确认 dev 全绿后执行。
+# 站点地址 = 仓库变量或机密 `VITE_API_BASE_URL`(网关 origin);子路径由 `VITE_BASE_PATH`
+# 给出,缺省 `/hermes-web/`(项目站 `<user>.github.io/hermes-web/`;用户站改成 `/`)。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  identity:
+    name: Committer identity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Every new commit is authored and committed by the owner
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify origin/main >/dev/null; then range="origin/main..HEAD"; else range="HEAD"; fi
+          want='lioisme <lioisme@users.noreply.github.com>'
+          bad=$(git log "$range" --format='%an <%ae>|%cn <%ce>' \
+            | awk -F'|' -v w="$want" '$1 != w || $2 != w' | sort -u)
+          if [ -n "$bad" ]; then
+            echo "::error::commits not authored and committed by the owner in $range:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "identity OK: $(git rev-list --count "$range") commit(s)"
+
+  build:
+    name: Build
+    needs: identity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        env:
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || vars.VITE_API_BASE_URL }}
+          VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/hermes-web/' }}
+        run: npm run build
+      # GitHub Pages 对未知路径回 404.html:放一份入口文档,SPA 路由在深链与刷新下才能工作。
+      - name: SPA fallback document
+        run: cp dist/index.html dist/404.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,25 @@
+# 依赖与构建产物
+node_modules
+dist
+
+# Playwright 运行态(会话令牌、报告、截图、trace)
+e2e/.state
+test-results
+playwright-report
+.tr*/
+coverage
+
+# 本地专用物料(品牌产线的 React 对照包等),不入库
+.local
+
+# 机密与本地环境
+.env
+.env.*
+*.local
+
+# 工具与系统
+.zcode/
+.DS_Store
+
+# 私有文档(任务书、审计册)
+docs/private/

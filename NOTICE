@@ -1,0 +1,15 @@
+Hermes Router — web console (hermes-web)
+Copyright (C) 2026 lioisme
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, version 3 only (AGPL-3.0-only).
+
+Corresponding source code:
+- https://github.com/lioisme/hermes-web
+- https://github.com/lioisme/hermes-router (the gateway binary embeds a build of this repository)
+
+Third-party asset attribution lives next to the assets:
+- public/NOTICE.md (site mark)
+- src/assets/lobe/NOTICE.md (brand icon pool)
+- src/assets/dashboard-icons/NOTICE.md (OAuth brand icons)

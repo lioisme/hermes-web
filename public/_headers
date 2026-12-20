@@ -1,0 +1,6 @@
+# 基础安全头(Netlify 与 Cloudflare Pages 读取本文件),取值与网关文档腿一致。
+# 注意:网关文档腿的逐请求 CSP nonce 无法在静态站复现,这里不带 CSP。
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin

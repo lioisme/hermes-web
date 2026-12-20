@@ -1,0 +1,8 @@
+# Netlify:构建命令、产物目录与 Node 版本。网关地址(`VITE_API_BASE_URL`)是部署期配置,
+# 在 Site configuration → Environment variables 里设,不入库(见 docs/DEPLOYMENT.md)。
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

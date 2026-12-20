@@ -1,0 +1,2 @@
+# SPA 回退(Netlify 与 Cloudflare Pages 读取本文件):未知路径一律回入口文档,由前端路由接管。
+/*    /index.html   200
