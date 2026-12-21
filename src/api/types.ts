@@ -833,6 +833,8 @@ export interface RouteDtoRaw {
   physical_model_id: string
   weight: number
   priority: number
+  /** OGANESSON_V1 T3.5:显式排序位置(0 起;列表按 position 送达) */
+  position: number
   is_active: number | boolean
   /** ORION_V1 D5:上游模型归属(list 出参增量下发;PINNACLE D4 显示名桥接退役) */
   channel_id?: number
@@ -2773,6 +2775,8 @@ export interface ProviderInstance {
   user_agent_strategy?: 'built_in' | 'passthrough' | 'gateway_default' | 'custom'
   /** WO-156:custom 策略值。 */
   user_agent?: string
+  /** OGANESSON_V1 T3.5:凭证调度策略(rotate | ordered | weighted)。 */
+  credential_policy?: 'rotate' | 'ordered' | 'weighted'
   /** ACTINIUM_V1 D3:接入点池（序 = 优先级序）。 */
   endpoints?: ProviderEndpoint[]
   model_count?: number
@@ -2955,6 +2959,10 @@ export interface ProviderCredential {
   kind: string
   oauth_provider_id?: string | null
   expires_at?: number | null
+  /** OGANESSON_V1 T3.5:凭证调度三事实(priority 越大越先 / weight 加权份额 / position 稳定序)。 */
+  priority?: number
+  weight?: number
+  position?: number
   created_at?: string
   updated_at?: string
 }

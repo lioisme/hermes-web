@@ -89,6 +89,57 @@ beforeEach(() => {
 })
 
 describe('ProviderCredentialsPanel 管理端授权面 (TENNESSINE D2)', () => {
+  it('OGANESSON T3.5:详情呈现调度字段,编辑弹层提交调度变更', async () => {
+    apiMock.providerInstancesApi.allCredentialsPaged.mockResolvedValue({
+      provider_credentials: [{
+        id: 'crd_s', instance_id: 'pi_z', instance_slug: 'pi_z', instance_display_name: 'custom',
+        driver_name: 'custom', channel_id: 7, channel_credential_id: 42, submitter_user_id: 'u',
+        submitter_username: 'op', label: 'sched', auth_method: 'api_key', is_active: true,
+        key_hint: '••••1234', kind: 'apikey', priority: 5, weight: 2, position: 1,
+      }],
+      total: 1,
+    })
+    apiMock.providerInstancesApi.adminRevealCredential.mockResolvedValue({ id: 'crd_s', secret: 'sk-s', key_hint: '••••1234' })
+    apiMock.providerInstancesApi.adminUpdateCredential.mockResolvedValue({})
+    const w = mountInHost(ProviderCredentialsPanel, { props: { instanceId: 'pi_z' } })
+    await flushPromises()
+    await w.find('[data-testid="row-more"]').trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('[role="menuitem"]')).not.toBeNull())
+    ;[...document.body.querySelectorAll('[role="menuitem"]')]
+      .find(el => el.textContent?.includes(t('provider.credentialDetail')))!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    const sched = document.body.querySelector('[data-testid="credential-scheduling"]')
+    expect(sched?.textContent).toContain(`${t('provider.credentialPriority')} 5`)
+    expect(sched?.textContent).toContain(`${t('provider.credentialWeight')} 2`)
+    expect(sched?.textContent).toContain(`${t('provider.credentialPosition')} 1`)
+    // 关闭详情弹层,打开编辑弹层(点 RowActions 编辑项)
+    ;[...document.body.querySelectorAll('button')]
+      .find(b => b.textContent?.includes(t('common.close')))!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    await w.find('[data-testid="row-more"]').trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('[role="menuitem"]')).not.toBeNull())
+    ;[...document.body.querySelectorAll('[role="menuitem"]')]
+      .find(el => el.textContent?.includes(t('provider.editCredentialTitle')))!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(document.body.querySelector('#cred-edit-weight')).not.toBeNull())
+    await flushPromises()
+    // 改权重 2 → 7 并保存
+    const weightInput = document.body.querySelector('#cred-edit-weight') as HTMLInputElement
+    weightInput.value = '7'
+    weightInput.dispatchEvent(new Event('input', { bubbles: true }))
+    weightInput.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
+    await flushPromises()
+    const save = [...document.body.querySelectorAll('button')]
+      .find(b => b.textContent?.includes(t('common.save')) && !b.hasAttribute('disabled'))!
+    save.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    expect(apiMock.providerInstancesApi.adminUpdateCredential).toHaveBeenCalledWith('crd_s', { label: 'sched', weight: 7 })
+    w.unmount()
+    document.body.innerHTML = ''
+  })
+
   it('UNTRIOCTIUM T12:额度能力驱动详情弹层呈现进度条(能力位通用门,禁 id 特判)', async () => {
     apiMock.providerInstancesApi.allCredentialsPaged.mockResolvedValue({
       provider_credentials: [{

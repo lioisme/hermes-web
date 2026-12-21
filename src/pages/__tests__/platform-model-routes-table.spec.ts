@@ -12,6 +12,7 @@ const apiMock = vi.hoisted(() => ({
   virtualModelsApi: {
     routes: vi.fn(),
     virtualModel: vi.fn(),
+    reorderRoutes: vi.fn(),
   },
   providerInstancesApi: {
     list: vi.fn(),
@@ -46,6 +47,7 @@ const routeRow: RouteDto = {
   physical_model_id: 'mdl_route-1',
   weight: 100,
   priority: 1,
+  position: 0,
   is_active: true,
   channel_id: 3,
   vendor_model_id: 'glm-5.2',
@@ -58,7 +60,7 @@ const modelRow: VirtualModelDto = {
   id: 1,
   name: 'gpt-6.1-sol',
   description: '',
-  routing_policy_id: null,
+  routing_policy: 'ordered',
   input_price: 0,
   output_price: 0,
   cache_price: 0,
@@ -116,6 +118,26 @@ describe('PlatformModelDetailPage 分流规则表(O-84 回归)', () => {
     const w = mount()
     await flushPromises()
     expect(w.get('[data-testid="model-capacity-limit"]').text()).toBe(t('virtualModels.capacityUnlimited'))
+  })
+
+  it('OGANESSON T3.5:上移/下移提交完整路由 id 序并替换快照', async () => {
+    const row2 = { ...routeRow, id: 8, position: 1, vendor_model_id: 'glm-5.3' }
+    apiMock.virtualModelsApi.routes.mockResolvedValue([routeRow, row2])
+    apiMock.virtualModelsApi.reorderRoutes.mockResolvedValue([
+      { ...row2, position: 0 },
+      { ...routeRow, position: 1 },
+    ])
+    const w = mount()
+    await flushPromises()
+    const more = w.findAll('[data-testid="row-more"]')
+    expect(more.length).toBe(2)
+    await more[0]!.trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('[role="menuitem"]')).not.toBeNull())
+    ;[...document.body.querySelectorAll('[role="menuitem"]')]
+      .find(el => el.textContent?.includes(t('virtualModels.routeMoveDown')))!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    expect(apiMock.virtualModelsApi.reorderRoutes).toHaveBeenCalledWith(1, [8, 7])
   })
 
   it('无数据时空态呈现,表格不重复渲染', async () => {

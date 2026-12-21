@@ -139,6 +139,14 @@ export const virtualModelsApi = {
     )
     return boolRow(data.route)
   },
+  /** OGANESSON_V1 T3.5:分流表显式排序(提交该平台模型完整路由 id 序;position = 下标)。 */
+  async reorderRoutes(vmId: number, routeIds: number[]): Promise<RouteDto[]> {
+    const { data } = await http.post<{ object: string; items: RouteDto[] }>(
+      `${endpoints.adminVirtualModelRoutes(vmId)}/reorder`,
+      { route_ids: routeIds },
+    )
+    return boolRows(data.items)
+  },
   /** 人工解除关联模型的冷却/熔断/退役。 */
   async resetRouteHealth(vmId: number, routeId: number): Promise<{ reset: boolean }> {
     const { data } = await http.post<{ reset: boolean }>(

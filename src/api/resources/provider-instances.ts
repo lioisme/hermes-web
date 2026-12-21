@@ -36,7 +36,7 @@ import type {
   ProviderInstancesEnvelope,
   ProviderEndpoint,
   ProviderEndpointInput,
-  ProviderEndpointsEnvelope,, ProviderProxyRevealEnvelope } from '../types'
+  ProviderEndpointsEnvelope, ProviderProxyRevealEnvelope } from '../types'
 import type { ProtocolName } from '@/lib/domain/callFacts'
 
 function endpointBody(raw: unknown): ProviderEndpoint {
@@ -149,6 +149,7 @@ export const providerInstancesApi = {
     config: Record<string, unknown>
     is_active: boolean
     is_public: boolean
+    credential_policy: 'rotate' | 'ordered' | 'weighted'
   }>): Promise<ProviderInstance> {
     const { data } = await http.patch<ProviderInstanceEnvelope>(`/api/v1/admin/provider-instances/${id}`, body)
     return instanceBody(data.provider_instance)
@@ -285,6 +286,9 @@ export const providerInstancesApi = {
     label?: string
     secret?: string
     visibility?: 'private' | 'public'
+    priority?: number
+    weight?: number
+    position?: number
   }): Promise<AdminCredentialUpdateResult> {
     const { data } = await http.patch<AdminCredentialUpdateResult>(`/api/v1/admin/provider-credentials/${id}`, body)
     return data

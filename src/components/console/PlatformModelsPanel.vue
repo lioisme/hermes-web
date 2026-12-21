@@ -377,7 +377,7 @@ function openTags(): void {
                     <span class="tabular-nums">{{ m.routable_legs ?? 0 }}/{{ m.registered_legs ?? 0 }}</span>
                   </MobileCardField>
                   <MobileCardField :label="t('virtualModels.columnStrategy')">
-                    {{ strategyLabel(m.routing_policy_kind ?? 'priority_weight') }}
+                    {{ strategyLabel(m.routing_policy ?? 'ordered') }}
                   </MobileCardField>
                   <MobileCardField :label="t('metrics.billingMode')">
                     <PricingModeBadge :mode="m.pricing_mode" />
@@ -496,9 +496,9 @@ function openTags(): void {
                      （e2e `m01 [iii]/[iv]`：`Weighted Round Robin` 126.1px、
                      `rejected_signature` 类机器码同族）。载体 = `max-w-full` +
                      内层 `truncate`（盒恒 ≤ 内容盒）+ `AppTooltip` 看全值。 -->
-                <AppTooltip :label="strategyLabel(m.routing_policy_kind ?? 'priority_weight')">
+                <AppTooltip :label="strategyLabel(m.routing_policy ?? 'ordered')">
                   <Badge variant="outline" class="max-w-full">
-                    <span class="min-w-0 truncate">{{ strategyLabel(m.routing_policy_kind ?? 'priority_weight') }}</span>
+                    <span class="min-w-0 truncate">{{ strategyLabel(m.routing_policy ?? 'ordered') }}</span>
                   </Badge>
                 </AppTooltip>
               </TableCell>

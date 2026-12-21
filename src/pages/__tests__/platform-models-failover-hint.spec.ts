@@ -29,7 +29,7 @@ function model(id: number, name: string, legs?: number): VirtualModelDto {
     id,
     name,
     description: '',
-    routing_policy_id: null,
+    routing_policy: 'ordered',
     input_price: 0,
     output_price: 0,
     cache_price: 0,

@@ -23,7 +23,7 @@ import { driverName } from '@/lib/domain/driverLabels'
 import { protocolLabel } from '@/lib/domain/protocolLabels'
 import { t } from '@/locales'
 import { notifyErrorText } from '@/lib/notify'
-import { DriverConfigForm, DriverIcon, EndpointPoolField, NumberInput } from '@/lib/components'
+import { DriverConfigForm, DriverIcon, EndpointPoolField, NumberInput, TruncatedText } from '@/lib/components'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -220,6 +220,24 @@ const submitLabel = computed(() => (props.mode === 'create' ? t('common.create')
               @update:model-value="(v: boolean) => patch({ is_public: v })"
             />
           </Field>
+          <!-- OGANESSON_V1 T3.5:凭证调度策略(渠道 credential_policy) -->
+          <Field>
+            <FieldLabel for="provider-credential-policy">{{ t('provider.credentialPolicyLabel') }}</FieldLabel>
+            <Select
+              :model-value="modelValue.credential_policy"
+              :disabled="submitting"
+              @update:model-value="(v) => patch({ credential_policy: String(v ?? 'rotate') as ProviderFormState['credential_policy'] })"
+            >
+              <SelectTrigger id="provider-credential-policy" data-testid="provider-credential-policy" class="max-w-64">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="rotate">{{ t('provider.credentialPolicyRotate') }}</SelectItem>
+                <SelectItem value="ordered">{{ t('provider.credentialPolicyOrdered') }}</SelectItem>
+                <SelectItem value="weighted">{{ t('provider.credentialPolicyWeighted') }}</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
         </FieldGroup>
         <!-- URANIUM D1(令①):驱动/实例徽标随身份事实呈现;UNQUADNILIUM_V1 令⑤
              增派生 uid 锚点徽标(不可变专业 id) -->
@@ -337,8 +355,8 @@ const submitLabel = computed(() => (props.mode === 'create' ? t('common.create')
               </Button>
             </div>
             <FieldDescription v-if="modelValue.has_proxy_url && modelValue.proxy_url_hint">
-              {{ t('provider.proxyHint') }}
-              <code data-testid="provider-proxy-hint">{{ modelValue.proxy_url_hint }}</code>
+              {{ t('provider.proxySaved') }}
+              <span data-testid="provider-proxy-hint" class="font-mono"><TruncatedText :text="modelValue.proxy_url_hint ?? ''" /></span>
             </FieldDescription>
             <label v-if="modelValue.has_proxy_url" class="flex items-center gap-2 text-sm">
               <Checkbox

@@ -353,7 +353,7 @@ async function submit() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem v-for="p in ROUTING_POLICIES" :key="p" :value="p">
-                      {{ t(`routing.kind${p === 'ordered' ? 'Ordered' : 'Weighted'}`) }}
+                      {{ p === 'ordered' ? t('routing.kindOrdered') : t('routing.kindWeighted') }}
                     </SelectItem>
                   </SelectContent>
                 </Select>

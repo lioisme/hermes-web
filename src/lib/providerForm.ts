@@ -71,6 +71,8 @@ export interface ProviderFormState {
   /** 已保存代理的脱敏回显(只读;方案见 reveal 端点) */
   proxy_url_hint?: string
   has_proxy_url?: boolean
+  /** OGANESSON_V1 T3.5:凭证调度策略(rotate | ordered | weighted) */
+  credential_policy: 'rotate' | 'ordered' | 'weighted'
 }
 
 /** `form_schema` 默认值表(前端渲染初值;服务端 `default_vendor_config` 同规则)。 */
@@ -113,6 +115,7 @@ export function initialFormState(driver: ProviderDriver | null): ProviderFormSta
     proxy_clear: false,
     proxy_url_hint: '',
     has_proxy_url: false,
+    credential_policy: 'rotate',
     // 2026-12-12 业主令③:缺省只吃服务端 `default_ua_strategy`(单源),
     // 不得再用支持集首项猜(旧形态 openapi 落在 passthrough)。
     user_agent_strategy: (driver?.default_ua_strategy
@@ -129,6 +132,7 @@ export function formStateFromInstance(instance: ProviderInstance | null): Provid
       name: '', id: '', is_active: true, is_public: true, protocols: [], config: {}, endpoints: [],
       tls_verify: true, user_agent_strategy: 'gateway_default', user_agent: '',
       proxy_url: '', proxy_clear: false, proxy_url_hint: '', has_proxy_url: false,
+      credential_policy: 'rotate',
     }
   }
   const rows = draftsFromEndpoints(instance.endpoints ?? [])
@@ -152,6 +156,7 @@ export function formStateFromInstance(instance: ProviderInstance | null): Provid
     proxy_clear: false,
     proxy_url_hint: instance.proxy_url_hint ?? '',
     has_proxy_url: instance.has_proxy_url ?? false,
+    credential_policy: instance.credential_policy ?? 'rotate',
   }
 }
 
@@ -197,6 +202,7 @@ export function toUpdateBody(state: ProviderFormState): {
   tls_verify: boolean
   user_agent_strategy: 'built_in' | 'passthrough' | 'gateway_default' | 'custom'
   user_agent: string
+  credential_policy: 'rotate' | 'ordered' | 'weighted'
 } {
   return {
     display_name: state.name.trim(),
@@ -209,6 +215,7 @@ export function toUpdateBody(state: ProviderFormState): {
     tls_verify: state.tls_verify,
     user_agent_strategy: state.user_agent_strategy,
     user_agent: state.user_agent.trim(),
+    credential_policy: state.credential_policy,
   }
 }
 

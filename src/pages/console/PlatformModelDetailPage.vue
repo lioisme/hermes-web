@@ -9,7 +9,7 @@
 import { computed, ref, watch } from 'vue'
 import { useTimeoutFn } from '@vueuse/core'
 import { useRoute } from 'vue-router'
-import { Inbox, Pencil, RotateCcw, Trash2 } from 'lucide'
+import { ArrowDown, ArrowUp, Inbox, Pencil, RotateCcw, Trash2 } from 'lucide'
 import { MorphIcon } from 'morphicons/vue'
 import { mergeToggleSnapshot, providerInstancesApi, virtualModelsApi } from '@/api'
 import type { EntityHealthDto, ProviderInstanceModel, RouteDto } from '@/api'
@@ -225,6 +225,34 @@ async function submitMapping() {
 }
 // 历史任务书 D3（CADMIUM R9）的 last_routable_leg 放行通路已随业主
 // 2026-12-11 第二批令退役：停用/删除最后一条腿不再 409。
+// OGANESSON_V1 T3.5:分流表显式排序(上/下移提交完整路由 id 序;快照原位替换)
+const reordering = ref(false)
+function routeIndex(r: RouteDto): number {
+  return routes.value.findIndex(x => x.id === r.id)
+}
+async function moveRoute(r: RouteDto, delta: number) {
+  if (reordering.value) return
+  const full = routes.value.slice()
+  const from = full.findIndex(x => x.id === r.id)
+  const to = from + delta
+  if (from < 0 || to < 0 || to >= full.length) return
+  const [item] = full.splice(from, 1)
+  full.splice(to, 0, item!)
+  reordering.value = true
+  routeRowBusy.value = r.id
+  try {
+    const updated = await virtualModelsApi.reorderRoutes(vmId.value, full.map(x => x.id))
+    routesHandle.data.value = updated
+    notifySuccess('virtualModels.routeOrderSaved')
+  }
+  catch (e) {
+    notifyError(e)
+  }
+  finally {
+    routeRowBusy.value = null
+    reordering.value = false
+  }
+}
 async function toggleRoute(r: RouteDto, is_active: boolean) {
   routeRowBusy.value = r.id
   try {
@@ -579,6 +607,12 @@ async function runRouteBatch(kind: 'enable' | 'disable' | 'delete'): Promise<voi
                 <!-- WO-120 令⑤:行内动作 = 图标菜单(RowActions),覆盖 WO-118 令② 文本风。
                      审裁动作 = 编辑映射 / 移除违规腿(FERRUM_V1 D4「留只读审裁」)。 -->
                 <RowActions :items="[
+                  ...(routeIndex(r) > 0
+                    ? [{ key: 'move-up', label: t('virtualModels.routeMoveUp'), icon: ArrowUp, disabled: reordering, onSelect: () => { void moveRoute(r, -1) } }]
+                    : []),
+                  ...(routeIndex(r) >= 0 && routeIndex(r) < routes.length - 1
+                    ? [{ key: 'move-down', label: t('virtualModels.routeMoveDown'), icon: ArrowDown, disabled: reordering, onSelect: () => { void moveRoute(r, 1) } }]
+                    : []),
                   { key: 'edit', label: t('common.edit'), icon: Pencil, onSelect: () => editMapping(r) },
                   ...(r.health && r.health.state !== 'active'
                     ? [{ key: 'reset-health', label: t('health.reset'), icon: RotateCcw, onSelect: () => { void resetRouteHealth(r) } }]

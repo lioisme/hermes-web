@@ -20,7 +20,7 @@ import { t } from '@/locales'
 import { providerName } from '@/lib/domain/driverLabels'
 import { COL } from '@/lib/columns'
 import { DIALOG_WIDTH } from '@/lib/dialog'
-import { BatchToolbar, CapacityStatus, DriverIcon, DriverWebsiteLink, FilterBar, FilterSelect, HealthBadge, KeyPlaintextDialog, KvRow, LoadingOverlay, MobileCard, MobileCardField, MobileCardList, PagerBar, RowActions, SearchInput, StackTable, TruncatedText, UpstreamOAuthFlowPanel } from '@/lib/components'
+import { BatchToolbar, CapacityStatus, DriverIcon, DriverWebsiteLink, FilterBar, FilterSelect, HealthBadge, KeyPlaintextDialog, KvRow, LoadingOverlay, MobileCard, MobileCardField, MobileCardList, NumberInput, PagerBar, RowActions, SearchInput, StackTable, TruncatedText, UpstreamOAuthFlowPanel } from '@/lib/components'
 import TablePanelSkeleton from '@/components/app/TablePanelSkeleton.vue'
 import PasswordInput from '@/components/app/PasswordInput.vue'
 import { EMPTY_VALUE, formatEpochSeconds } from '@/lib/format'
@@ -229,7 +229,7 @@ watch(detailRow, async (row) => {
 const editOpen = ref(false)
 const editSubmitting = ref(false)
 const editTarget = ref<ProviderCredential | null>(null)
-const editForm = ref({ label: '', secret: '', visibility: 'public' as 'private' | 'public' })
+const editForm = ref<{ label: string; secret: string; visibility: 'private' | 'public'; priority: number | undefined; weight: number | undefined; position: number | undefined }>({ label: '', secret: '', visibility: 'public', priority: undefined, weight: undefined, position: undefined })
 /** WO-120 令②:凭证值不得显示为空 —— 默认以 `key_hint` 掩码只读回显,
  *  点「替换」才进新值输入(未替换 = 不提交 secret,语义仍是「留空不改」)。 */
 // UNTRIHEXIUM_V1 令④(2026-11-19):「只读 hint + replaceSecret 换空框」流程退役 ——
@@ -243,9 +243,13 @@ const editDirty = computed(() => {
   const label = editForm.value.label.trim()
   const secret = editForm.value.secret.trim()
   const rotated = secret !== '' && secret !== (editRevealed.value ?? '')
+  const schedChanged = (editForm.value.priority !== undefined && editForm.value.priority !== target.priority)
+    || (editForm.value.weight !== undefined && editForm.value.weight !== target.weight)
+    || (editForm.value.position !== undefined && editForm.value.position !== target.position)
   return (label !== '' && label !== target.label)
     || rotated
     || editForm.value.visibility !== (target.visibility ?? 'public')
+    || schedChanged
 })
 const createOpen = ref(false)
 const createSubmitting = ref(false)
@@ -311,7 +315,7 @@ function reload() {
 async function openEdit(row: ProviderCredential) {
   editTarget.value = row
   // UNQUADPENTIUM_V1 令③:可见性随行回填(缺省 public = 现行为)。
-  editForm.value = { label: row.label, secret: '', visibility: row.visibility ?? 'public' }
+  editForm.value = { label: row.label, secret: '', visibility: row.visibility ?? 'public', priority: row.priority ?? 0, weight: row.weight ?? 1, position: row.position ?? 0 }
   editRevealed.value = null
   editOpen.value = true
   // 令④:打开即 reveal 预填(失败 = 留空,提交空串由后端保留原密文兜底)
@@ -334,14 +338,28 @@ async function submitEdit() {
   // 令④:预填后未改动 = 未轮换 ⇒ 不发 secret(与旧「留空 = 不改」语义等值)
   const rotated = secret !== '' && secret !== (editRevealed.value ?? '')
   const visibility = editForm.value.visibility
-  if (!label && !rotated && visibility === (editTarget.value.visibility ?? 'public')) return
+  const target = editTarget.value
+  const priority = editForm.value.priority
+  const weight = editForm.value.weight
+  const position = editForm.value.position
+  const changed = (label !== '' && label !== target.label)
+    || rotated
+    || visibility !== (target.visibility ?? 'public')
+    || (priority !== undefined && priority !== target.priority)
+    || (weight !== undefined && weight !== target.weight)
+    || (position !== undefined && position !== target.position)
+  if (!changed) return
   editSubmitting.value = true
   try {
-    await providerInstancesApi.adminUpdateCredential(editTarget.value.id, {
+    await providerInstancesApi.adminUpdateCredential(target.id, {
       ...(label ? { label } : {}),
       ...(rotated ? { secret } : {}),
       // UNQUADPENTIUM_V1 令③:可见性随编辑提交(变更才发;后端 None = 保留)。
-      ...(visibility !== (editTarget.value.visibility ?? 'public') ? { visibility } : {}),
+      ...(visibility !== (target.visibility ?? 'public') ? { visibility } : {}),
+      // OGANESSON_V1 T3.5:调度三字段(变更才发)
+      ...(priority !== undefined && priority !== target.priority ? { priority } : {}),
+      ...(weight !== undefined && weight !== target.weight ? { weight } : {}),
+      ...(position !== undefined && position !== target.position ? { position } : {}),
     })
     editOpen.value = false
     notifySuccess('common.updateSuccess')
@@ -767,6 +785,11 @@ async function runBatch(op: BatchOp) {
         </DialogHeader>
         <div v-if="detailRow" class="flex flex-col gap-3 text-sm" data-testid="credential-detail">
           <KvRow :label="t('provider.label')"><span class="font-medium">{{ detailRow.label || EMPTY_VALUE }}</span></KvRow>
+          <KvRow :label="t('provider.credentialSchedulingTitle')">
+            <span class="font-mono text-xs" data-testid="credential-scheduling">
+              {{ t('provider.credentialPriority') }} {{ detailRow.priority ?? 0 }} · {{ t('provider.credentialWeight') }} {{ detailRow.weight ?? 1 }} · {{ t('provider.credentialPosition') }} {{ detailRow.position ?? 0 }}
+            </span>
+          </KvRow>
           <KvRow :label="t('provider.providerFilter')">
             <span class="inline-flex items-center gap-1.5">
               <DriverIcon :icon-key="driverIconKey(detailRow)" :label="detailRow.instance_display_name" size="size-4" />
@@ -842,6 +865,21 @@ async function runBatch(op: BatchOp) {
                 </SelectContent>
               </Select>
             </Field>
+            <!-- OGANESSON_V1 T3.5:凭证调度三事实(priority 越大越先 / weight 加权份额 / position 稳定序) -->
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Field>
+                <FieldLabel for="cred-edit-priority">{{ t('provider.credentialPriority') }}</FieldLabel>
+                <NumberInput id="cred-edit-priority" v-model="editForm.priority" :min="0" :step="1" data-testid="cred-edit-priority" />
+              </Field>
+              <Field>
+                <FieldLabel for="cred-edit-weight">{{ t('provider.credentialWeight') }}</FieldLabel>
+                <NumberInput id="cred-edit-weight" v-model="editForm.weight" :min="0" :step="1" data-testid="cred-edit-weight" />
+              </Field>
+              <Field>
+                <FieldLabel for="cred-edit-position">{{ t('provider.credentialPosition') }}</FieldLabel>
+                <NumberInput id="cred-edit-position" v-model="editForm.position" :min="0" :step="1" data-testid="cred-edit-position" />
+              </Field>
+            </div>
             <Field>
               <FieldLabel for="cred-edit-secret">{{ t('provider.editSecretLabel') }}</FieldLabel>
               <!-- UNTRIHEXIUM_V1 令④(2026-11-19):编辑打开即 reveal 预填进
