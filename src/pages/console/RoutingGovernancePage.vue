@@ -318,12 +318,7 @@ watch([rulesHandle.error, healthHandle.error, blocksHandle.error], (errs) => {
     <!-- ─── 归因规则(含错误契约登记簿)─── -->
     <template v-if="tab === 'rules'">
     <Card>
-      <CardHeader>
-        <CardTitle>
-          {{ t('routing.tabRules') }}
-        </CardTitle>
-      </CardHeader>
-      <CardContent class="relative">
+      <CardContent class="relative pt-6">
         <div class="mb-3 flex justify-end">
           <Button
             size="sm"
