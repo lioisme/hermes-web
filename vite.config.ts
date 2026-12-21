@@ -259,7 +259,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
+      '/api': apiTarget,
       '/v1': apiTarget,
+      '/ready': apiTarget,
       '/auth': apiTarget,
       '/admin': apiTarget,
       '/health': apiTarget,
