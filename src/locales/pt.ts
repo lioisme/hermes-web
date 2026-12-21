@@ -75,6 +75,8 @@ export default {
     copyDiagnostics: 'Copiar diagnóstico',
     rateLimited: 'Demasiados pedidos, tente novamente daqui a {seconds} segundos',
     errInvalidRouteOrder: 'Ordem de roteamento inválida; atualize e tente novamente',
+    errProxyMisconfigured: 'O proxy de saída está indisponível ou mal configurado',
+    errProxyUnsupported: 'Esta opção de proxy de saída ainda não é suportada',
     errInvalidCredentialWeight: 'O peso da credencial não pode ser negativo',
     errChannelHasModels: 'Este provedor ainda tem modelos a montante; elimine-os antes de mudar o protocolo de acesso',
     errRedeemUsed: 'Este código de resgate já foi utilizado',

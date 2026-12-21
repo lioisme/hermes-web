@@ -77,6 +77,8 @@ export default {
     copyDiagnostics: '診断情報をコピー',
     rateLimited: 'リクエストが集中しています。{seconds} 秒後に再試行してください',
     errInvalidRouteOrder: 'ルーティング順序が無効です。更新して再試行してください',
+    errProxyMisconfigured: '送信プロキシが利用できないか設定が誤っています',
+    errProxyUnsupported: 'この送信プロキシのオプションは未対応です',
     errInvalidCredentialWeight: '認証情報の重みは負の値にできません',
     errChannelHasModels: 'このプロバイダーには上流モデルが残っています。プロバイダー変更の前に削除してください',
     errRedeemUsed: 'このコードはすでに使用されています',

@@ -77,6 +77,8 @@ export default {
     copyDiagnostics: '진단 정보 복사',
     rateLimited: '요청이 너무 많습니다. {seconds}초 후 다시 시도해 주세요',
     errInvalidRouteOrder: '라우팅 순서가 올바르지 않습니다. 새로 고친 후 다시 시도하세요',
+    errProxyMisconfigured: '이그레스 프록시를 사용할 수 없거나 설정이 잘못되었습니다',
+    errProxyUnsupported: '이 이그레스 프록시 옵션은 아직 지원되지 않습니다',
     errInvalidCredentialWeight: '자격 증명 가중치는 음수일 수 없습니다',
     errChannelHasModels: '이 공급자에 업스트림 모델이 남아 있습니다. 공급자 변경 전에 삭제해 주세요',
     errRedeemUsed: '이 코드는 이미 사용되었습니다',

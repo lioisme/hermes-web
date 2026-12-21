@@ -77,6 +77,8 @@ export default {
     copyDiagnostics: 'Copy diagnostics',
     rateLimited: 'Too many requests, retry in {seconds}s',
     errInvalidRouteOrder: 'Invalid routing order; refresh and try again',
+    errProxyMisconfigured: 'The egress proxy is unavailable or misconfigured',
+    errProxyUnsupported: 'This egress proxy option is not supported yet',
     errInvalidCredentialWeight: 'Credential weight must not be negative',
     errChannelHasModels: 'The provider still has upstream models; delete them before changing the access protocol',
     errRedeemUsed: 'This gift code has already been redeemed',

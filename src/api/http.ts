@@ -211,6 +211,8 @@ function toApiError(err: unknown): ApiError {
 const ERROR_CODE_KEYS: Record<string, MessageKey> = {
   rate_limit_exceeded: 'common.rateLimited',
   invalid_route_order: 'common.errInvalidRouteOrder',
+  proxy_misconfigured: 'common.errProxyMisconfigured',
+  proxy_unsupported: 'common.errProxyUnsupported',
   invalid_credential_weight: 'common.errInvalidCredentialWeight',
   // UNBITRIUM_V1 D4(业主令⑥):网关自有上游类码(人话 toast;原文不出线)
   upstream_billing: 'common.errUpstreamBilling',

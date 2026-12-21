@@ -79,6 +79,8 @@ export default {
     // VERTEX_V1 D6(VX-2):无生效订阅 = 推理不可用
     rateLimited: '请求过于频繁，请 {seconds} 秒后重试',
     errInvalidRouteOrder: '分流顺序无效：请刷新后重试',
+    errProxyMisconfigured: '出网代理不可用或配置有误',
+    errProxyUnsupported: '该出站代理选项暂不支持',
     errInvalidCredentialWeight: '凭证权重不能为负数',
     errChannelHasModels: '该提供商下仍有上游模型，变更接入协议前请先删除',
     errRedeemUsed: '该兑换码已被核销',
