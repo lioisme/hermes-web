@@ -81,7 +81,7 @@ describe('CapacityStatus (S05 G6 T3)', () => {
     wrapper.unmount()
   })
 
-  it('五语状态与两503码译文都有料', () => {
+  it('五语状态与两429码译文都有料', () => {
     vi.useFakeTimers()
     vi.setSystemTime(EPOCH * 1000)
     for (const locale of ALL_LANGS) {
@@ -90,8 +90,8 @@ describe('CapacityStatus (S05 G6 T3)', () => {
       expect(wrapper.text()).toContain(t('provider.capacityCredentialInflight'))
       expect(wrapper.text()).toContain(t('provider.capacityObservedAt'))
       expect(wrapper.text()).toContain(t('provider.capacityRuntimeScope'))
-      expect(t('errCodes.provider_capacity_exhausted')).toContain('503')
-      expect(t('errCodes.provider_credential_cooling')).toContain('503')
+      expect(t('errCodes.provider_capacity_exhausted')).toContain('429')
+      expect(t('errCodes.provider_credential_cooling')).toContain('429')
       wrapper.unmount()
     }
   })

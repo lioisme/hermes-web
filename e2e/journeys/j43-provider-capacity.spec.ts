@@ -165,7 +165,7 @@ test('j43 S05:容量GUI保存/在途SSE总闸/本人凭证快照/释放恢复', 
       const blocked = await page.request.post('/v1/chat/completions', { headers: userHeaders, data: {
         model: modelName, messages: [{ role: 'user', content: 'second must not leave gateway' }],
       } })
-      expect(blocked.status(), await blocked.text()).toBe(503)
+      expect(blocked.status(), await blocked.text()).toBe(429)
       expect((await blocked.json()).error.code).toBe('provider_capacity_exhausted')
       expect((await (await page.request.get(gateUrl)).json()).hits).toBe(1)
     } finally {
@@ -205,7 +205,7 @@ test('j43 S05:容量GUI保存/在途SSE总闸/本人凭证快照/释放恢复', 
       const rows = (await logs.json()).data as Array<{ virtual_model_name: string, error_code?: string, error_source?: string, http_status: number, billing_mode: string, quote: number }>
       return rows.filter(row => row.virtual_model_name === modelName && row.error_code === 'provider_capacity_exhausted')
         .map(row => ({ quote: row.quote, source: row.error_source, status: row.http_status, mode: row.billing_mode }))
-    }, { timeout: 10_000 }).toEqual([{ quote: 0, source: 'platform', status: 503, mode: 'per_request' }])
+    }, { timeout: 10_000 }).toEqual([{ quote: 0, source: 'platform', status: 429, mode: 'per_request' }])
     // UNTRIENNIUM T7 能力位探针:本人余额端点对无额度腿驱动(本例 custom)=
     // 409 balance_unsupported,UI 契约 = 安静隐藏;浏览器会为该 409 记一条
     // 资源错误日志(消息体不含 URL)—— 属预期业务响应,非应用缺陷。判据 =
