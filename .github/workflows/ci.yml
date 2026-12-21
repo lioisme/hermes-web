@@ -17,7 +17,7 @@ jobs:
       run:
         working-directory: hermes-web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: hermes-web
 
@@ -31,7 +31,7 @@ jobs:
           revision="$(tr -d '\r\n' < .github/hermes-router-revision)"
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || { printf 'Invalid Hermes Router revision\n' >&2; exit 1; }
           printf 'sha=%s\n' "$revision" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: lioisme/hermes-router
           ref: ${{ steps.revision.outputs.sha }}
@@ -98,7 +98,7 @@ jobs:
       run:
         working-directory: hermes-web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: hermes-web
           fetch-depth: 0
