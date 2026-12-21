@@ -36,8 +36,7 @@ import type {
   ProviderInstancesEnvelope,
   ProviderEndpoint,
   ProviderEndpointInput,
-  ProviderEndpointsEnvelope,
-} from '../types'
+  ProviderEndpointsEnvelope,, ProviderProxyRevealEnvelope } from '../types'
 import type { ProtocolName } from '@/lib/domain/callFacts'
 
 function endpointBody(raw: unknown): ProviderEndpoint {
@@ -111,6 +110,13 @@ export const providerInstancesApi = {
   async get(id: string): Promise<ProviderInstance> {
     const { data } = await http.get<ProviderInstanceEnvelope>(`/api/v1/admin/provider-instances/${id}`)
     return instanceBody(data.provider_instance)
+  },
+  /** OGANESSON_V1 T4.1:取出实例出网代理明文(审计留痕;无代理 = null) */
+  async revealProxy(id: string): Promise<string | null> {
+    const { data } = await http.get<ProviderProxyRevealEnvelope>(
+      `/api/v1/admin/provider-instances/${id}/proxy-url/reveal`,
+    )
+    return data.proxy_url ?? null
   },
   async create(body: {
     display_name: string

@@ -2745,6 +2745,9 @@ export interface ProviderCapacityStatus {
   observed_at: number
 }
 
+/** OGANESSON_V1 T4.1:实例代理明文 reveal 信封(`GET .../proxy-url/reveal`) */
+export interface ProviderProxyRevealEnvelope { proxy_url: string | null }
+
 export interface ProviderInstance {
   /** DUBNIUM_V1 D4(令④):`id` = 专业 ID(`pi_<uuidv7>`;旧自增 int 退役)。 */
   id: string
@@ -2755,6 +2758,9 @@ export interface ProviderInstance {
   base_url: string
   /** UNBIQUADIUM D5(WO-122 令④):生效官网(实例 config.website > 驱动内置;后端解析单源)。 */
   website?: string | null
+  /** OGANESSON_V1 T4.1:出网代理脱敏回显(scheme://host:port;明文仅经 reveal 端点) */
+  proxy_url_hint?: string
+  has_proxy_url?: boolean
   protocols: ProtocolName[]
   config: Record<string, unknown>
   capacity?: ProviderCapacityStatus

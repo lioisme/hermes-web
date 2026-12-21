@@ -167,6 +167,28 @@ describe('providerForm(ACTINIUM D5)', () => {
     expect(update.user_agent).toBe('MyUA/1')
   })
 
+  it('出网代理:输入非空随 config 提交;清除发 null;未触碰不发该键', () => {
+    const base = formStateFromInstance(INSTANCE)
+    expect(toCreateBody('custom', base).config).not.toHaveProperty('proxy_url')
+    const set = { ...base, proxy_url: '  http://user:pw@proxy.example:8080  ' }
+    expect(toCreateBody('custom', set).config.proxy_url).toBe('http://user:pw@proxy.example:8080')
+    expect(toUpdateBody(set).config.proxy_url).toBe('http://user:pw@proxy.example:8080')
+    const cleared = { ...base, has_proxy_url: true, proxy_url_hint: 'http://proxy.example:8080', proxy_clear: true }
+    expect(toUpdateBody(cleared).config.proxy_url).toBeNull()
+  })
+
+  it('出网代理:编辑态水合 hint/has_proxy_url,不水合明文', () => {
+    const hydrated = formStateFromInstance({
+      ...INSTANCE,
+      proxy_url_hint: 'vless://edge.example:443',
+      has_proxy_url: true,
+    })
+    expect(hydrated.proxy_url_hint).toBe('vless://edge.example:443')
+    expect(hydrated.has_proxy_url).toBe(true)
+    expect(hydrated.proxy_url).toBe('')
+    expect(hydrated.proxy_clear).toBe(false)
+  })
+
   it('协议勾选:增删幂等(重复勾选不产生重复项)', () => {
     const state = formStateFromInstance(INSTANCE)
     expect(toggleProtocol(state, 'openai-completions', true)).toEqual(['anthropic-messages', 'openai-completions'])

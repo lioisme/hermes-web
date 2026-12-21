@@ -14,7 +14,7 @@
  * 纪律:字段序 = V49(身份 → 参数 → 关联 → 运行);文案取驱动自带 i18n 或页面词典;
  * 零原生控件;零厂商名分支。
  */
-import type { ProviderDriver } from '@/api'
+import { apiErrorMessage, providerInstancesApi, type ProviderDriver } from '@/api'
 import { computed, ref } from 'vue'
 import type { ProviderFormState } from '@/lib/providerForm'
 import { accountKindOf, setProviderCapacity, toggleProtocol } from '@/lib/providerForm'
@@ -22,6 +22,7 @@ import { draftsFromDefaults } from '@/lib/domain/endpointDraft'
 import { driverName } from '@/lib/domain/driverLabels'
 import { protocolLabel } from '@/lib/domain/protocolLabels'
 import { t } from '@/locales'
+import { notifyErrorText } from '@/lib/notify'
 import { DriverConfigForm, DriverIcon, EndpointPoolField, NumberInput } from '@/lib/components'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -111,6 +112,36 @@ function onConfigChange(next: Record<string, unknown>) {
   })
 }
 
+
+// OGANESSON_V1 T4.1(F3):出网代理 —— 密码型输入 + 已存值脱敏回显 + reveal。
+const showProxy = ref(false)
+const proxyRevealing = ref(false)
+const proxyInput = computed({
+  get: () => props.modelValue.proxy_url ?? '',
+  set: (v: string) => patch({ proxy_url: v, proxy_clear: false }),
+})
+const proxyClear = computed({
+  get: () => props.modelValue.proxy_clear ?? false,
+  set: (v: boolean) => patch({ proxy_clear: v, ...(v ? { proxy_url: '' } : {}) }),
+})
+async function revealProxy(): Promise<void> {
+  if (!props.uid || proxyRevealing.value)
+    return
+  proxyRevealing.value = true
+  try {
+    const plain = await providerInstancesApi.revealProxy(props.uid)
+    if (plain) {
+      patch({ proxy_url: plain, proxy_clear: false })
+      showProxy.value = true
+    }
+  }
+  catch (e) {
+    notifyErrorText(apiErrorMessage(e))
+  }
+  finally {
+    proxyRevealing.value = false
+  }
+}
 
 const submitLabel = computed(() => (props.mode === 'create' ? t('common.create') : t('common.save')))
 </script>
@@ -278,6 +309,46 @@ const submitLabel = computed(() => (props.mode === 'create' ? t('common.create')
               :disabled="submitting"
               @update:model-value="(v: string | number) => patch({ config: withWebsite(modelValue.config, String(v)) })"
             />
+          </Field>
+          <!-- OGANESSON_V1 T4.1(F3):出网代理(http/https/socks5/vless;密文落库) -->
+          <Field data-testid="provider-proxy-field">
+            <FieldLabel for="provider-proxy-url">{{ t('provider.proxyTitle') }}</FieldLabel>
+            <div class="flex items-center gap-2">
+              <Input
+                id="provider-proxy-url"
+                :type="showProxy ? 'text' : 'password'"
+                :model-value="proxyInput"
+                :placeholder="modelValue.proxy_url_hint || t('provider.proxyPlaceholder')"
+                autocomplete="off"
+                spellcheck="false"
+                :disabled="submitting"
+                @update:model-value="(v: string | number) => { proxyInput = String(v) }"
+              />
+              <Button
+                v-if="modelValue.has_proxy_url"
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="provider-proxy-reveal"
+                :disabled="submitting || proxyRevealing"
+                @click="revealProxy"
+              >
+                {{ t('provider.proxyReveal') }}
+              </Button>
+            </div>
+            <FieldDescription v-if="modelValue.has_proxy_url && modelValue.proxy_url_hint">
+              {{ t('provider.proxyHint') }}
+              <code data-testid="provider-proxy-hint">{{ modelValue.proxy_url_hint }}</code>
+            </FieldDescription>
+            <label v-if="modelValue.has_proxy_url" class="flex items-center gap-2 text-sm">
+              <Checkbox
+                data-testid="provider-proxy-clear"
+                :checked="proxyClear"
+                :disabled="submitting"
+                @update:checked="(v: boolean) => { proxyClear = v }"
+              />
+              {{ t('provider.proxyClear') }}
+            </label>
           </Field>
         </section>
 

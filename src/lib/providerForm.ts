@@ -64,6 +64,13 @@ export interface ProviderFormState {
   user_agent_strategy: 'built_in' | 'passthrough' | 'gateway_default' | 'custom'
   /** WO-156:custom 策略值 */
   user_agent: string
+  /** OGANESSON_V1 T4.1:待写入的代理 URL(空 = 不修改;清除走 proxy_clear) */
+  proxy_url?: string
+  /** 是否清除已保存的代理(编辑态显式动作) */
+  proxy_clear?: boolean
+  /** 已保存代理的脱敏回显(只读;方案见 reveal 端点) */
+  proxy_url_hint?: string
+  has_proxy_url?: boolean
 }
 
 /** `form_schema` 默认值表(前端渲染初值;服务端 `default_vendor_config` 同规则)。 */
@@ -102,6 +109,10 @@ export function initialFormState(driver: ProviderDriver | null): ProviderFormSta
     config,
     endpoints: draftsFromDefaults(defaults, accountKind),
     tls_verify: true,
+    proxy_url: '',
+    proxy_clear: false,
+    proxy_url_hint: '',
+    has_proxy_url: false,
     // 2026-12-12 业主令③:缺省只吃服务端 `default_ua_strategy`(单源),
     // 不得再用支持集首项猜(旧形态 openapi 落在 passthrough)。
     user_agent_strategy: (driver?.default_ua_strategy
@@ -117,6 +128,7 @@ export function formStateFromInstance(instance: ProviderInstance | null): Provid
     return {
       name: '', id: '', is_active: true, is_public: true, protocols: [], config: {}, endpoints: [],
       tls_verify: true, user_agent_strategy: 'gateway_default', user_agent: '',
+      proxy_url: '', proxy_clear: false, proxy_url_hint: '', has_proxy_url: false,
     }
   }
   const rows = draftsFromEndpoints(instance.endpoints ?? [])
@@ -136,7 +148,21 @@ export function formStateFromInstance(instance: ProviderInstance | null): Provid
     tls_verify: instance.tls_verify ?? true,
     user_agent_strategy: instance.user_agent_strategy ?? 'gateway_default',
     user_agent: instance.user_agent ?? '',
+    proxy_url: '',
+    proxy_clear: false,
+    proxy_url_hint: instance.proxy_url_hint ?? '',
+    has_proxy_url: instance.has_proxy_url ?? false,
   }
+}
+
+/** OGANESSON_V1 T4.1:代理随 config 提交 —— 输入非空 = 设置;勾选清除 = null;
+ *  都无 = 不携带该键(服务端保留现值)。config 内其它键原样保留。 */
+function withProxyUpdate(config: Record<string, unknown>, state: ProviderFormState): Record<string, unknown> {
+  const next = { ...config }
+  delete next.proxy_url
+  if (state.proxy_clear) next.proxy_url = null
+  else if ((state.proxy_url ?? '').trim() !== '') next.proxy_url = (state.proxy_url ?? '').trim()
+  return next
 }
 
 /** 创建提交体(`endpoints` 整表;服务端缺省时按声明种入内置行)。 */
@@ -146,7 +172,7 @@ export function toCreateBody(driverName: string, state: ProviderFormState) {
     id: state.id.trim(),
     driver_name: driverName,
     protocols: [...state.protocols],
-    config: state.config,
+    config: withProxyUpdate(state.config, state),
     is_active: state.is_active,
     is_public: state.is_public,
     endpoints: toEndpointInputs(state.endpoints),
@@ -176,7 +202,7 @@ export function toUpdateBody(state: ProviderFormState): {
     display_name: state.name.trim(),
     slug: state.id.trim(),
     protocols: [...state.protocols],
-    config: state.config,
+    config: withProxyUpdate(state.config, state),
     is_active: state.is_active,
     is_public: state.is_public,
     endpoints: toEndpointInputs(state.endpoints),
