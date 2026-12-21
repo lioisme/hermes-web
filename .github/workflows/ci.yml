@@ -63,7 +63,7 @@ jobs:
           HERMES_ROUTER_SOURCEMAP: hidden
         run: npm run build
       - name: upload sourcemaps (CI artifact only)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hermes-web-sourcemaps
           path: hermes-web/dist/**/*.map
@@ -83,7 +83,7 @@ jobs:
       - name: chunk budget
         run: npm run check:dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: hermes-web-dist
           path: hermes-web/dist
