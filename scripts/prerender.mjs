@@ -84,6 +84,35 @@ async function main() {
         .waitForFunction(() => (document.querySelector('#app')?.children.length ?? 0) > 0, null, { timeout: 15_000 })
         .catch(() => { throw new Error(`${route} 预渲染失败:#app 无内容(vite preview 日志:${previewLog.slice(-500)})`) })
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      // 预览站没有网关:公开配置请求命中 SPA 回落(HTML) ⇒ 失联对话框与相关运行时浮层在
+      // body 外层(Teleport)于挂载期就已打开。它们不属于静态正文,留在快照里会作为
+      // 幽灵层永久遮挡真实页面(每次请求由 Vue 接管 #app 后仍残留在 body)⇒ 清理 #app 之外
+      // 的瞬态浮层并复原被模态锁住的 body/aria 状态。
+      const residual = await page.evaluate(() => {
+        const app = document.querySelector('#app')
+        const overlays = document.querySelectorAll([
+          '[data-slot="dialog-overlay"]',
+          '[data-slot="dialog-content"]',
+          '[data-slot="alert-dialog-overlay"]',
+          '[data-slot="alert-dialog-content"]',
+          '[data-slot="sheet-overlay"]',
+          '[data-slot="sheet-content"]',
+          '[data-sonner-toaster]',
+        ].join(', '))
+        for (const el of overlays) {
+          if (!app?.contains(el)) el.remove()
+        }
+        document.body.removeAttribute('style')
+        for (const el of document.querySelectorAll('[data-aria-hidden]')) el.removeAttribute('data-aria-hidden')
+        return {
+          outsideOverlays: [...document.querySelectorAll('[data-slot="dialog-content"], [data-slot="dialog-overlay"]')]
+            .filter(el => !app?.contains(el)).length,
+          bodyStyle: document.body.getAttribute('style'),
+        }
+      })
+      if (residual.outsideOverlays > 0 || residual.bodyStyle) {
+        throw new Error(`${route} 快照仍含运行时浮层/模态残留: ${JSON.stringify(residual)}`)
+      }
       // 首帧之后 Vue 已完成挂载;sprite/首帧脚本仍在文档内(爬虫不需要执行)。
       // Vite 运行时注入的 modulepreload 链接带 preview 绝对地址,且预览响应的
       // nonce 会被烤进标签 —— 两者都只在 4319 成立;网关换端口/换 nonce 后就是
