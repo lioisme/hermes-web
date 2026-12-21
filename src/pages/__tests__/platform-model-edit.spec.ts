@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mountInHost } from '@/tests/host'
 import { createPinia, setActivePinia } from 'pinia'
 import PlatformModelEditPage from '@/pages/console/PlatformModelEditPage.vue'
-import { routingApi, virtualModelsApi } from '@/api'
+import { virtualModelsApi } from '@/api'
 import type { VirtualModelDto } from '@/api'
 // ROENTGENIUM TG07:倍率策略三单源(payload 分档 / 档位缺省 / 切档联动)
 import { multiplierPayload, tierMultiplierDefault, tierMultiplierSwitch } from '@/forms/platformModelForm'
@@ -38,10 +38,6 @@ vi.mock('@/api', async (importOriginal) => {
       updateVirtualModel: vi.fn(),
     },
     // PRASEODYMIUM_V1 D10:策略挂靠腿 mock(编辑态保存路径消费)
-    routingApi: {
-      ...original.routingApi,
-      setVmPolicy: vi.fn().mockResolvedValue(undefined),
-    },
   }
 })
 
@@ -51,7 +47,7 @@ function dto(): VirtualModelDto {
     name: 'alpha',
     description: 'd',
     // WO-154 令⑤:真形 DTO 只有策略挂靠 id(旧 routing_strategy 列已退役)
-    routing_policy_id: 3,
+    routing_policy: 'weighted',
     input_price: 1.5,
     output_price: 2,
     cache_price: 0.5,
@@ -127,6 +123,8 @@ describe('PlatformModelEditPage (NEXUS_V2 D3)', () => {
       input_modalities: [],
       output_modalities: [],
       metadata_sync_locked: false,
+      // OGANESSON_V1 T3.1:新建缺省 ordered
+      routing_policy: 'ordered',
     })
     expect(h.push).toHaveBeenCalledWith('/console/models/platform')
     wrapper.unmount()
@@ -163,9 +161,9 @@ describe('PlatformModelEditPage (NEXUS_V2 D3)', () => {
       input_modalities: [],
       output_modalities: [],
       metadata_sync_locked: false,
+      // OGANESSON_V1 T3.1:编辑态回填的策略原样提交
+      routing_policy: 'weighted',
     })
-    // WO-154 令⑤(数据破坏回归):回填真挂靠后保存必须原样提交,不得解绑
-    expect(routingApi.setVmPolicy).toHaveBeenCalledWith(7, 3)
     expect(h.push).toHaveBeenCalledWith('/console/models/platform')
     wrapper.unmount()
   })

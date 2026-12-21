@@ -415,14 +415,8 @@ export interface LegHealthRowDto {
   until_epoch: number
 }
 
-/** PRASEODYMIUM_V1:策略行信封(TY-01 具名承载) */
-export interface RoutingPolicyEnvelope { routing_policy: RoutingPolicyDto }
-
 /** PRASEODYMIUM_V1:归因规则行信封(TY-01 具名承载) */
 export interface ErrorRuleEnvelope { error_rule: ErrorRuleDto }
-
-/** PRASEODYMIUM_V1:策略注册表列表信封 */
-export interface RoutingPoliciesEnvelope { object: string; items: RoutingPolicyDto[] }
 
 /** PRASEODYMIUM_V1:归因规则列表信封 */
 export interface ErrorRulesEnvelope { object: string; items: ErrorRuleDto[] }
@@ -430,8 +424,14 @@ export interface ErrorRulesEnvelope { object: string; items: ErrorRuleDto[] }
 /** PRASEODYMIUM_V1:决策链列表信封 */
 export interface RoutingDecisionsEnvelope { object: string; request_id?: string; items: RoutingDecisionDto[] }
 
-/** PRASEODYMIUM_V1:挂靠/解绑响应(键名随资源;TY-01 承载) */
-export interface PolicyBindingEnvelope { routing_policy_id: number | null; attempt_policy_id?: number | null }
+/** 请求终态结算计数视图(`GET /admin/settlement`;由调用事实聚合) */
+export interface SettlementCountersEnvelope {
+  pending: number
+  processing: number
+  done: number
+  dead: number
+  dead_items: unknown[]
+}
 
 /** PRASEODYMIUM_V1:账号窗解除响应 */
 export interface AccountWindowResetEnvelope { reset: boolean }
@@ -482,14 +482,6 @@ export interface ErrorRegistryEnvelope {
 /** PRASEODYMIUM_V1:重排响应 */
 export interface ErrorRulesReorderEnvelope { reordered: number }
 
-export interface RoutingPolicyDto {
-  id: number
-  name: string
-  kind: string
-  params: Record<string, unknown> | null
-  is_active: boolean
-  created_at: number
-}
 
 export interface ErrorRuleDto {
   id: number
@@ -712,8 +704,8 @@ export interface VirtualModelWire {
   /** WO-141 令⑬:厂商归因(名称派生;vendor_registry 白名单单源) */
   vendor_key?: string
   vendor_display_name?: string
-  /** WO-154 令⑤:策略挂靠(可空 = 缺省 priority_weight);旧 `routing_strategy` 列已退役 */
-  routing_policy_id?: number | null
+  /** OGANESSON_V1 T3.1:路由策略(两值闭集;缺省 ordered) */
+  routing_policy?: 'ordered' | 'weighted'
   /** 平台定价(CALIBER_V1:计费唯一来源,USD/1M 三价 input/output/cache) = **基准价** */
   input_price: number
   output_price: number

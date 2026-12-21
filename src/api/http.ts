@@ -210,6 +210,8 @@ function toApiError(err: unknown): ApiError {
  * RECTIFY_V1 §5.7:新增码启用/停用/删除/多凭据/定价/锚点族） */
 const ERROR_CODE_KEYS: Record<string, MessageKey> = {
   rate_limit_exceeded: 'common.rateLimited',
+  invalid_route_order: 'common.errInvalidRouteOrder',
+  invalid_credential_weight: 'common.errInvalidCredentialWeight',
   // UNBITRIUM_V1 D4(业主令⑥):网关自有上游类码(人话 toast;原文不出线)
   upstream_billing: 'common.errUpstreamBilling',
   // UNTRIHEXIUM_V1 令⑬(2026-11-19):上游配额耗尽单列码(人话 toast)

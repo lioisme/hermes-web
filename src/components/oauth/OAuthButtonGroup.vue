@@ -16,7 +16,7 @@ import { t } from '@/locales'
 import OAuthProviderIcon from '@/components/oauth/OAuthProviderIcon.vue'
 import TelegramLoginWidget from '@/components/oauth/TelegramLoginWidget.vue'
 import { oauthApi } from '@/oauth/api'
-import { setPendingProvider } from '@/oauth/pending'
+import { setPendingProvider, setPendingState } from '@/oauth/pending'
 
 const config = usePublicConfigStore()
 const pending = ref<string | null>(null)
@@ -28,6 +28,8 @@ async function start(provider: string): Promise<void> {
   setPendingProvider(provider)
   try {
     const res = await oauthApi.start(provider)
+    // OGANESSON_V1 T2.3:浏览器 nonce 先落档(跨源无 cookie 时回调页据此自校验)
+    if (res.state) setPendingState(res.state)
     // widget 形态(Telegram):不跳转 —— 携 bot_username + state 装配官方 widget,
     // 载荷由桥接组件送既有 /auth 回调页(登录/绑定闭环全复用)
     if (res.login_mode === 'widget') {

@@ -6,6 +6,7 @@
 import { STORAGE_KEYS, localGet, localRemove, localSet } from '@/lib/storage'
 
 const PENDING_PROVIDER_KEY = STORAGE_KEYS.oauthPendingProvider
+const PENDING_STATE_KEY = STORAGE_KEYS.oauthPendingState
 
 export function setPendingProvider(provider: string): void {
   localSet(PENDING_PROVIDER_KEY, provider)
@@ -17,4 +18,20 @@ export function getPendingProvider(): string | null {
 
 export function clearPendingProvider(): void {
   localRemove(PENDING_PROVIDER_KEY)
+}
+
+/**
+ * OAuth state 浏览器 nonce(OGANESSON_V1 T2.3):start 响应把 state 交给本页保存,
+ * 回调页在 POST 前本地比对 —— 跨源部署下不依赖三方 cookie 的 CSRF 绑定。
+ */
+export function setPendingState(state: string): void {
+  localSet(PENDING_STATE_KEY, state)
+}
+
+export function getPendingState(): string | null {
+  return localGet(PENDING_STATE_KEY)
+}
+
+export function clearPendingState(): void {
+  localRemove(PENDING_STATE_KEY)
 }

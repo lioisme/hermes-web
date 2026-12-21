@@ -1,7 +1,6 @@
 /**
  * PRASEODYMIUM_V1:`routingApi` —— 路由策略体系资源域(ADR-P1/P3/P4/P6)。
- * 策略注册表 CRUD / 平台模型与渠道挂靠 / 归因规则 CRUD+重排 / 账号窗解除 /
- * 决策链回放。
+ * 归因规则 CRUD+重排 / 账号窗解除 / 决策链回放。策略本身是模型/渠道行上的列。
  */
 import { http } from '../http'
 import { endpoints } from '../endpoints'
@@ -15,55 +14,11 @@ import type {
   ErrorRulesEnvelope,
   ErrorRulesReorderEnvelope,
   LegHealthRowDto,
-  PolicyBindingEnvelope,
   RoutingDecisionDto,
   RoutingDecisionsEnvelope,
-  RoutingPoliciesEnvelope,
-  RoutingPolicyDto,
-  RoutingPolicyEnvelope,
 } from '../types'
 
 export const routingApi = {
-  // ── 策略注册表(路由层 ∪ 凭证调度层共一注册表)──
-  async policies(signal?: AbortSignal): Promise<RoutingPolicyDto[]> {
-    const { data } = await http.get<RoutingPoliciesEnvelope>(
-      endpoints.adminRoutingPolicies,
-      { signal },
-    )
-    return data.items
-  },
-  async createPolicy(body: {
-    name: string
-    kind: string
-    params?: Record<string, unknown>
-    is_active?: boolean
-  }): Promise<RoutingPolicyDto> {
-    const { data } = await http.post<RoutingPolicyEnvelope>(
-      endpoints.adminRoutingPolicies,
-      body,
-    )
-    return data.routing_policy
-  },
-  async updatePolicy(
-    id: number,
-    body: { name: string; kind: string; params?: Record<string, unknown>; is_active?: boolean },
-  ): Promise<RoutingPolicyDto> {
-    const { data } = await http.patch<RoutingPolicyEnvelope>(
-      endpoints.adminRoutingPolicy(id),
-      body,
-    )
-    return data.routing_policy
-  },
-  async deletePolicy(id: number): Promise<void> {
-    await http.delete(endpoints.adminRoutingPolicy(id))
-  },
-  /** 平台模型挂靠/解绑(null = 跟随旧列,绞杀者回滚位) */
-  async setVmPolicy(id: number, routingPolicyId: number | null): Promise<number | null> {
-    const { data } = await http.patch<PolicyBindingEnvelope>(endpoints.adminVmRoutingPolicy(id), {
-      routing_policy_id: routingPolicyId,
-    })
-    return data.routing_policy_id
-  },
   /** 账号窗人工解除(AC-RG4;幂等)。HYDRARGYUM_V1 D5:同批解 DB 生效行。 */
   async resetAccountWindow(channelId: number, accountKey: string): Promise<boolean> {
     const { data } = await http.post<AccountWindowResetEnvelope>(

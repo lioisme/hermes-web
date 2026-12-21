@@ -34,6 +34,8 @@ export const STORAGE_KEYS = {
   tokenUnits: 'hermes-router:token-units',
   /** OAuth 流程进行中的 provider(登录页 → 回调页接力) */
   oauthPendingProvider: 'hermes-router:oauth:provider',
+  /** OAuth state 浏览器 nonce(OGANESSON_V1 T2.3;回调页本地比对,跨源无 cookie) */
+  oauthPendingState: 'hermes-router:oauth:state',
   /**
    * 品牌名缓存(OBSIDIAN_V2 要求⑥):首帧标题与侧栏用「上一次服务端真值」渲染,
    * 取代旧形态的代码字面量兜底(那是业主所见「刷新闪出初始名称」的源头)。

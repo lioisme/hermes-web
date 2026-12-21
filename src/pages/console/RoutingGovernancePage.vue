@@ -2,7 +2,7 @@
 /**
  * 路由治理(SAMARIUM_V1 D4,第六十次业主要求④「路由策略支持在前端界面统一
  * 管理配置,而不是黑箱」)。三分区(Tab 身份在路径段,V115):
- * * 策略注册表:RoutePolicy CRUD + 启停(PRASEODYMIUM 注册表面,PRASEODYMIUM_V1 D1);
+ * * 策略模型:分流策略是平台模型行上的 `routing_policy` 列(ordered|weighted),
  * * 归因规则:ErrorRule CRUD + 优先级拖拽重排(ADR-P3);
  * * 健康与回放:腿熔断快照 + 账号窗人工解除(AC-RG4)+ 决策链回放(ADR-P6)。
  *
@@ -13,9 +13,9 @@ import { computed, ref, watch } from 'vue'
 import { Inbox, SquarePen, Trash2, TriangleAlert } from 'lucide'
 import { MorphIcon } from 'morphicons/vue'
 import { routingApi } from '@/api'
-import type { ErrorRuleDto, LegHealthRowDto, RoutingDecisionDto, RoutingPolicyDto } from '@/api'
+import type { ErrorRuleDto, LegHealthRowDto, RoutingDecisionDto } from '@/api'
 import { useAsyncData } from '@/composables/useAsyncData'
-import { t, type MessageKey } from '@/locales'
+import { t } from '@/locales'
 import { notifyError, notifyFromApiError, notifySuccess } from '@/lib/notify'
 import { useConfirm } from '@/composables/useConfirm'
 import { EMPTY_VALUE, formatEpochSeconds } from '@/lib/format'
@@ -52,120 +52,8 @@ import { useTabView } from '@/composables/useTabView'
 
 const { ask } = useConfirm()
 
-const TABS = ['policies', 'rules', 'health'] as const
-const { tab } = useTabView(TABS, 'policies')
-// ─── 策略注册表 ──────────────────────────────────────────────────────────────
-const policiesHandle = useAsyncData((signal) => routingApi.policies(signal))
-const policies = computed<RoutingPolicyDto[]>(() => policiesHandle.data.value ?? [])
-
-// UNTRIHEXIUM_V1 令⑧:行级 upsert(命中 patch / 未命中头插),零整表重取
-function upsertPolicy(row: RoutingPolicyDto): void {
-  const hit = policiesHandle.patchItem<RoutingPolicyDto>(r => r.id === row.id, () => row)
-  if (!hit) {
-    const cur = policiesHandle.data.value
-    if (cur) policiesHandle.data.value = [row, ...cur]
-  }
-}
-// WO-123 令⑨:五表客户端分页同律(管理面低频 + 已有全量拉取)
-const { page: policyPage, pageSize: policyPageSize, paged: policiesPaged, total: policiesTotal } = useClientPager(() => policies.value)
-
-/** 内置策略 kind 闭集(与 Rust `RoutePolicyKind::as_str` 词表同源) */
-const POLICY_KINDS = [
-  { value: 'priority_weight', labelKey: 'routing.kindPriorityWeight' },
-  { value: 'weighted_round_robin', labelKey: 'routing.kindWeightedRoundRobin' },
-  { value: 'failover', labelKey: 'routing.kindFailover' },
-  { value: 'random', labelKey: 'routing.kindRandom' },
-  { value: 'least_inflight', labelKey: 'routing.kindLeastInflight' },
-  { value: 'least_cost', labelKey: 'routing.kindLeastCost' },
-] as const
-function kindLabel(kind: string): string {
-  return t((POLICY_KINDS.find(k => k.value === kind)?.labelKey ?? 'routing.kindUnknown') as MessageKey)
-}
-
-const policyDialogOpen = ref(false)
-const policyEditing = ref<RoutingPolicyDto | null>(null)
-const policyForm = ref({ name: '', kind: 'priority_weight', params: '{}', is_active: true })
-const policyBusy = ref(false)
-
-function openPolicyCreate(): void {
-  policyEditing.value = null
-  policyForm.value = { name: '', kind: 'priority_weight', params: '{}', is_active: true }
-  policyDialogOpen.value = true
-}
-function openPolicyEdit(p: RoutingPolicyDto): void {
-  policyEditing.value = p
-  policyForm.value = {
-    name: p.name,
-    kind: p.kind,
-    params: p.params ? JSON.stringify(p.params, null, 2) : '{}',
-    is_active: p.is_active,
-  }
-  policyDialogOpen.value = true
-}
-
-async function savePolicy(): Promise<void> {
-  if (policyBusy.value) return
-  let params: Record<string, unknown> = {}
-  const raw = policyForm.value.params.trim()
-  if (raw !== '') {
-    try {
-      params = JSON.parse(raw) as Record<string, unknown>
-    }
-    catch {
-      notifyError(new Error(t('routing.paramsInvalidJson')))
-      return
-    }
-  }
-  policyBusy.value = true
-  try {
-    // UNTRIHEXIUM_V1 令⑧(2026-11-19):创建/编辑回传单行快照 ⇒ 行级原位更新
-    // (编辑 patch、创建头插),零整列表 refetch
-    if (policyEditing.value) {
-      const saved = await routingApi.updatePolicy(policyEditing.value.id, { ...policyForm.value, params })
-      upsertPolicy(saved)
-      notifySuccess('routing.policySaved')
-    }
-    else {
-      upsertPolicy(await routingApi.createPolicy({ ...policyForm.value, params }))
-      notifySuccess('routing.policyCreated')
-    }
-    policyDialogOpen.value = false
-  }
-  catch (e) {
-    notifyFromApiError(e)
-  }
-  finally {
-    policyBusy.value = false
-  }
-}
-
-async function deletePolicy(p: RoutingPolicyDto): Promise<void> {
-  const ok = await ask({
-    title: t('routing.policyDeleteTitle', { name: p.name }),
-    body: t('routing.policyDeleteBody'),
-    confirmText: t('common.delete'),
-  })
-  if (!ok) return
-  try {
-    await routingApi.deletePolicy(p.id)
-    notifySuccess('routing.policyDeleted')
-    policiesHandle.removeItem<RoutingPolicyDto>(r => r.id === p.id)
-  }
-  catch (e) {
-    notifyFromApiError(e)
-  }
-}
-
-async function togglePolicy(p: RoutingPolicyDto, on: boolean): Promise<void> {
-  try {
-    const saved = await routingApi.updatePolicy(p.id, { name: p.name, kind: p.kind, params: p.params ?? {}, is_active: on })
-    upsertPolicy(saved)
-  }
-  catch (e) {
-    notifyFromApiError(e)
-  }
-}
-
+const TABS = ['rules', 'health'] as const
+const { tab } = useTabView(TABS, 'rules')
 // THULIUM_V1 D8(令⑤):归因规则行内启停(旧形态无行内开关,只有弹窗「启用」项 +
 // 表格「开/关」Badge;Badge 删后补裸 Switch 的写路径,与 togglePolicy 同律)。
 async function toggleRule(r: ErrorRuleDto, on: boolean): Promise<void> {
@@ -399,7 +287,7 @@ async function runReplay(): Promise<void> {
 }
 
 const errOf = (h: { error: { value: unknown } }): boolean => h.error.value !== null && h.error.value !== undefined
-watch([policiesHandle.error, rulesHandle.error, healthHandle.error, blocksHandle.error], (errs) => {
+watch([rulesHandle.error, healthHandle.error, blocksHandle.error], (errs) => {
   const first = errs.find(e => e)
   if (first) notifyError(first)
 })
@@ -417,7 +305,6 @@ watch([policiesHandle.error, rulesHandle.error, healthHandle.error, blocksHandle
           :value="tb"
         >
           {{ t(({
-            policies: 'routing.tabPolicies',
             rules: 'routing.tabRules',
             health: 'routing.tabHealth',
           } as const)[tb]) }}
@@ -428,107 +315,8 @@ watch([policiesHandle.error, rulesHandle.error, healthHandle.error, blocksHandle
     <!-- SAMARIUM_V1 D5/D6:协议注册表卡(路由的准入面,与策略注册表同域) -->
     <ProtocolsCard />
 
-    <!-- ─── 策略注册表 ─── -->
-    <Card v-if="tab === 'policies'">
-      <CardHeader>
-        <CardTitle>
-          {{ t('routing.policiesTitle') }}
-        </CardTitle>
-      </CardHeader>
-      <CardContent class="relative">
-        <div class="mb-3 flex justify-end">
-          <Button
-            size="sm"
-            data-testid="routing-policy-create"
-            @click="openPolicyCreate"
-          >
-            {{ t('routing.policyCreate') }}
-          </Button>
-        </div>
-        <TablePanelSkeleton
-          v-if="policiesHandle.phase.value === 'loading'"
-          bare
-          :gap="0"
-          :rows="policyPageSize"
-          :toolbar="false"
-        />
-        <Empty
-          v-else-if="errOf(policiesHandle)"
-          class="py-8"
-        >
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <MorphIcon :icon="TriangleAlert" reducedMotion="user" />
-            </EmptyMedia>
-            <EmptyTitle>{{ t('common.loadingError') }}</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
-        <Empty
-          v-else-if="policies.length === 0"
-          class="py-8"
-        >
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <MorphIcon :icon="Inbox" reducedMotion="user" />
-            </EmptyMedia>
-            <EmptyTitle>{{ t('routing.policiesEmpty') }}</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
-        <StackTable
-          v-else
-          :caption="t('routing.tabPolicies')"
-        >
-          <TableHeader>
-            <TableRow>
-              <TableHead :class="COL.name.cls" data-col-display="identity">{{ t('routing.colName') }}</TableHead>
-              <TableHead :class="COL.badge.cls" data-col-display="metric">{{ t('routing.colKind') }}</TableHead>
-              <TableHead :class="COL.datetime.cls" data-col-display="metric">{{ t('metrics.time') }}</TableHead>
-              <TableHead :class="COL.state.cls" data-col-kind="state" data-col-display="control">{{ t('common.status') }}</TableHead>
-              <TableHead :class="COL.action.cls" data-col-display="action" />
-            </TableRow>
-          </TableHeader><TableBody>
-            <TableRow
-              v-for="p in policiesPaged"
-              :key="p.id"
-              data-testid="routing-policy-row"
-            >
-              <TableCell :class="COL.name.cls">
-                <TruncatedText :text="p.name" />
-              </TableCell>
-              <TableCell :class="COL.badge.cls">
-                <Badge variant="outline">{{ kindLabel(p.kind) }}</Badge>
-              </TableCell>
-              <TableCell :class="COL.datetime.cls">
-                {{ formatEpochSeconds(p.created_at) }}
-              </TableCell>
-              <TableCell :class="COL.state.cls">
-                <span class="flex justify-end">
-                  <Switch
-                    :model-value="p.is_active"
-                    :aria-label="t('routing.colActive')"
-                    :data-testid="`routing-policy-active-${p.id}`"
-                    @update:model-value="(v) => void togglePolicy(p, v === true)"
-                  />
-                </span>
-              </TableCell>
-              <TableCell :class="COL.action.cls">
-                <RowActions
-                  :items="[
-                    { key: 'edit', label: t('common.edit'), icon: SquarePen, onSelect: () => openPolicyEdit(p) },
-                    { key: 'delete', label: t('common.delete'), icon: Trash2, destructive: true, onSelect: () => void deletePolicy(p) },
-                  ]"
-                />
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </StackTable>
-        <PagerBar class="mt-4" :page="policyPage" :page-size="policyPageSize" :total="policiesTotal" @update:page="(p: number) => (policyPage = p)"  @update:page-size="(s: number) => (policyPageSize = s)"/>
-        <LoadingOverlay :active="policiesHandle.loadedOnce.value && policiesHandle.loading.value" />
-      </CardContent>
-    </Card>
-
     <!-- ─── 归因规则(含错误契约登记簿)─── -->
-    <template v-else-if="tab === 'rules'">
+    <template v-if="tab === 'rules'">
     <Card>
       <CardHeader>
         <CardTitle>
@@ -964,85 +752,6 @@ watch([policiesHandle.error, rulesHandle.error, healthHandle.error, blocksHandle
         </CardContent>
       </Card>
     </template>
-
-    <!-- 策略新建/编辑弹窗 -->
-    <Dialog
-      :open="policyDialogOpen"
-      @update:open="(v: boolean) => (policyDialogOpen = v)"
-    >
-      <DialogContent :class="DIALOG_WIDTH.lg">
-        <DialogHeader>
-          <DialogTitle>
-            {{ policyEditing ? t('routing.policyEditTitle') : t('routing.policyCreateTitle') }}
-          </DialogTitle>
-        </DialogHeader>
-        <div class="flex flex-col gap-3 text-sm">
-          <div class="flex flex-col gap-1.5">
-            <FieldLabel for="routing-policy-name">{{ t('routing.colName') }}</FieldLabel>
-            <Input
-              id="routing-policy-name"
-              v-model="policyForm.name"
-              data-testid="routing-policy-name"
-            />
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <FieldLabel for="routing-policy-kind">{{ t('routing.colKind') }}</FieldLabel>
-            <Select
-              v-model="policyForm.kind"
-            >
-              <SelectTrigger
-                id="routing-policy-kind"
-                data-testid="routing-policy-kind"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem
-                  v-for="k in POLICY_KINDS"
-                  :key="k.value"
-                  :value="k.value"
-                >
-                  {{ t(k.labelKey) }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <FieldLabel for="routing-policy-params">{{ t('routing.colParams') }}</FieldLabel>
-            <Textarea
-              id="routing-policy-params"
-              v-model="policyForm.params"
-              class="font-mono text-xs"
-              data-testid="routing-policy-params"
-              rows="4"
-            />
-          </div>
-          <!-- BERKELIUM D3:开关行收编 SettingsSwitchRow(行级单源,PALLADIUM D5) -->
-          <SettingsSwitchRow
-            class="py-0"
-            for-id="routing-policy-active"
-            :label="t('routing.colActive')"
-            :checked="policyForm.is_active"
-            @update:checked="v => policyForm.is_active = v"
-          />
-        </div>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            @click="policyDialogOpen = false"
-          >
-            {{ t('common.cancel') }}
-          </Button>
-          <Button
-            data-testid="routing-policy-save"
-            :disabled="policyBusy || policyForm.name.trim() === ''"
-            @click="() => void savePolicy()"
-          >
-            {{ t('common.save') }}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
 
     <!-- 归因规则新建/编辑弹窗 -->
     <Dialog

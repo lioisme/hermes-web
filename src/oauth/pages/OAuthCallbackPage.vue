@@ -14,7 +14,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { notifyErrorText, notifySuccess } from '@/lib/notify'
 import { userProfilePath } from '@/lib/userNav'
 import { oauthApi } from '../api'
-import { clearPendingProvider, getPendingProvider } from '../pending'
+import { clearPendingProvider, clearPendingState, getPendingProvider, getPendingState } from '../pending'
 import { oauthErrorMessage } from '@/api'
 import { postLoginTarget } from '@/router/guards'
 import { useSessionStore } from '@/stores/session'
@@ -74,9 +74,18 @@ onMounted(async () => {
     errorMessage.value = t('common.errOauthStateInvalid')
     return
   }
+  // OGANESSON_V1 T2.3:浏览器 nonce 自校验 —— 发起时保存的 state 与回调 URL 的
+  // state 不一致 = 非本浏览器发起的登录/绑定(跨站构造的回调),拒绝。
+  const pendingState = getPendingState()
+  if (pendingState && pendingState !== state) {
+    status.value = 'error'
+    errorMessage.value = t('common.errOauthStateInvalid')
+    return
+  }
   try {
     const result = await oauthApi.callback(provider, code, state)
     clearPendingProvider()
+    clearPendingState()
     const kind = await session.completeOAuth(result)
     if (kind === 'linked') {
       // VANTAGE_V1 D8(VO-04):品牌名单源 = ui store(display_name 优先);

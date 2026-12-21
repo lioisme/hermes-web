@@ -65,9 +65,6 @@ export const gatewayEndpoints = {
   adminModelVendorRulesRestore: '/api/v1/admin/model-vendor-rules/restore',
   // 再归因沿用 ops 面单一重算入口(不另立「只重算厂商维」重复端)
   // PRASEODYMIUM_V1:路由策略体系(ADR-P1/P3/P4/P6)
-  adminRoutingPolicies: '/api/v1/admin/routing-policies',
-  adminRoutingPolicy: (id: number) => `/api/v1/admin/routing-policies/${id}`,
-  adminVmRoutingPolicy: (id: number) => `/api/v1/admin/virtual-models/${id}/routing-policy`,
   adminChannelAccountWindowReset: (id: number) => `/api/v1/admin/channels/${id}/account-window/reset`,
   // HYDRARGYUM_V1 D5(第七十次业主令① / 审计 V-006):账号禁用窗列表(DB 生效行 + 本实例 TTL 窗)
   adminAccountBlocks: '/api/v1/admin/account-blocks',

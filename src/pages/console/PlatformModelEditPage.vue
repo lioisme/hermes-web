@@ -4,11 +4,11 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { multiplierPayload, pricePayload, tierMultiplierDefault, tierMultiplierSwitch } from '@/forms/platformModelForm'
 import { virtualModelSchema } from '@/forms/schemas'
-import { modelTagsApi, routingApi, virtualModelsApi } from '@/api'
+import { modelTagsApi, virtualModelsApi } from '@/api'
 import type { ModelTier, PricingMode, VirtualModelDto } from '@/api'
 import { useAsyncData } from '@/composables/useAsyncData'
 import { useZodForm } from '@/composables/useZodForm'
-import { t, type MessageKey } from '@/locales'
+import { t } from '@/locales'
 import { modelTierLabel } from '@/lib/domain/modelTier'
 import { MultiSelectCombobox, PriceCell } from '@/lib/components'
 import { PageHeader } from '@/lib/components'
@@ -44,9 +44,9 @@ const isCreate = route.params.id === undefined
 
 const form = useZodForm(virtualModelSchema)
 const submitting = ref(false)
-// PRASEODYMIUM_V1 D10(ADR-P1):策略注册表行挂靠(null = 跟随旧列)
-const routingPolicyId = ref<number | null>(null)
-const policyHandle = useAsyncData(async (signal) => routingApi.policies(signal))
+// OGANESSON_V1 T3.1:分流策略是平台模型行上的两值列(ordered | weighted)。
+const ROUTING_POLICIES = ['ordered', 'weighted'] as const
+const routingPolicy = ref<'ordered' | 'weighted'>('ordered')
 /** 公共标签库候选集(唯一来源;不再从各模型自由文本派生)。 */
 const tagHandle = useAsyncData(async (signal) => modelTagsApi.list(signal))
 const tagOptions = computed(() =>
@@ -65,7 +65,7 @@ const detailHandle = useAsyncData(async (signal) => {
 
 function fillForm(m: VirtualModelDto) {
   form.reset()
-  routingPolicyId.value = m.routing_policy_id ?? null
+  routingPolicy.value = m.routing_policy === 'weighted' ? 'weighted' : 'ordered'
   form.values.name = m.name
   form.values.description = m.description
   form.values.input_price = m.input_price
@@ -167,10 +167,6 @@ function tierLabel(tier: ModelTier): string {
   return modelTierLabel(tier)
 }
 
-function strategyLabel(s: string): string {
-  return t(`strategy.${s}` as MessageKey)
-}
-
 function pricingModeLabel(mode: PricingMode): string {
   return mode === 'per_token'
     ? t('virtualModels.pricingMode_per_token')
@@ -209,14 +205,14 @@ async function submit() {
       output_modalities: outputModalities.value,
       // WO-164 令④:元数据同步锁(置位后目录同步跳过上下文/模态)
       metadata_sync_locked: form.values.metadata_sync_locked ?? false,
+      // OGANESSON_V1 T3.1:路由策略随保存提交(两值闭集)
+      routing_policy: routingPolicy.value,
     }
     if (isCreate)
       await virtualModelsApi.createVirtualModel(body)
     else
       await virtualModelsApi.updateVirtualModel(modelId, body)
-    // PRASEODYMIUM_V1 D10:策略挂靠随保存提交(null = 解绑回旧列)
-    if (!isCreate)
-      await routingApi.setVmPolicy(modelId, routingPolicyId.value)
+
     notifySuccess(isCreate ? 'common.createSuccess' : 'common.updateSuccess')
     void router.push('/console/models/platform')
   }
@@ -345,30 +341,19 @@ async function submit() {
                   :show-icons="false"
                 />
               </Field>
-              <!-- PRASEODYMIUM_V1 D10(ADR-P1):策略注册表行挂靠(可空 = 缺省 priority_weight) -->
-              <Field v-if="!isCreate">
+              <!-- OGANESSON_V1 T3.1:路由策略(两值闭集;策略是模型行属性) -->
+              <Field>
                 <FieldLabel for="vm-policy">{{ t('virtualModels.fieldPolicy') }}</FieldLabel>
                 <Select
-                  :model-value="routingPolicyId === null ? 'legacy' : String(routingPolicyId)"
-                  @update:model-value="(v: AcceptableValue) => { routingPolicyId = v === 'legacy' ? null : Number(v) }"
+                  :model-value="routingPolicy"
+                  @update:model-value="(v: AcceptableValue) => { routingPolicy = v === 'weighted' ? 'weighted' : 'ordered' }"
                 >
-                  <SelectTrigger
-                    id="vm-policy"
-                    class="w-full"
-                  >
+                  <SelectTrigger id="vm-policy" class="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="legacy">
-                      {{ t('virtualModels.policyLegacy') }}
-                    </SelectItem>
-                    <SelectItem
-                      v-for="p in policyHandle.data.value ?? []"
-                      :key="p.id"
-                      :value="String(p.id)"
-                      :disabled="!p.is_active"
-                    >
-                      {{ p.name }}（{{ strategyLabel(p.kind) }}）
+                    <SelectItem v-for="p in ROUTING_POLICIES" :key="p" :value="p">
+                      {{ t(`routing.kind${p === 'ordered' ? 'Ordered' : 'Weighted'}`) }}
                     </SelectItem>
                   </SelectContent>
                 </Select>

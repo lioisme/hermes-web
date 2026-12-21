@@ -17,7 +17,7 @@ import { useConfirm } from '@/composables/useConfirm'
 import { usePublicConfigStore } from '@/stores/public-config'
 import { t } from '@/locales'
 import { oauthApi, type OAuthDirectory, type OAuthDirectoryEntry } from '../api'
-import { setPendingProvider } from '../pending'
+import { setPendingProvider, setPendingState } from '../pending'
 
 export function useOAuthIdentities() {
 const config = usePublicConfigStore()
@@ -51,6 +51,7 @@ const config = usePublicConfigStore()
     busy.value = provider
     try {
       const res = await oauthApi.linkStart(provider, currentPassword)
+      if (res.state) setPendingState(res.state)
       if (res.login_mode === 'widget') {
         widgetArm.value = {
           provider,
