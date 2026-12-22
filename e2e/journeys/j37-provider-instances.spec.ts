@@ -28,7 +28,7 @@ test.describe('PROTACTINIUM 提供商 IA（三独立界面 + 卡片交互）', (
     await expect(page).toHaveURL(/\/console\/providers$/)
     await expect(page.locator('[data-testid="provider-table"]')).toBeVisible()
     // DUBNIUM_V1 D5(令⑤):表格台账;动作 = 行尾「更多」菜单 + 行内接收凭证开关
-    await expect(page.locator('[data-testid^="provider-more-"]').first()).toBeVisible()
+    await expect(page.locator(`[data-testid="provider-more-${PROVIDER_ID}"]`)).toBeVisible()
     // WO-166 令②:列表行内不再有 is_public 开关(只读徽标;切换入口 = 配置表单);
     // 行内仍保留实例启停开关。
     await expect(page.locator('[data-testid^="provider-active-"]').first()).toBeVisible()
@@ -79,8 +79,9 @@ test.describe('PROTACTINIUM 提供商 IA（三独立界面 + 卡片交互）', (
   test('卡片交互:四动作全在「更多」菜单(WO-120 令①:凭证管理/模型管理/编辑/删除)', async ({ page }) => {
     const errors = collectConsoleErrors(page)
     await loginAs(page, env.users.admin, env.users.adminPassword, '/console/providers')
+    // 固定操作种子实例:其他并发旅程会创建/清理临时实例,首行不保证稳定
     const openMenu = async () => {
-      await page.locator('[data-testid^="provider-more-"]').first().click()
+      await page.locator(`[data-testid="provider-more-${PROVIDER_ID}"]`).click()
     }
     // 菜单四项 = 业主逐字序「凭证管理、模型管理、编辑、删除」(WO-120 令①,
     // 覆盖 FERMIUM D4 的「编辑、删除、模型管理、凭证管理」);
