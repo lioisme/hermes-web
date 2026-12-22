@@ -5,7 +5,7 @@ import { env, loginAs, collectConsoleErrors } from '../fixtures/helpers'
  * T9 §3 UI 压测(弱网臂)—— 仅在 `E2E_STRESS=1` 时执行(默认门禁跳过,保绿且快)。
  *
  * CDP `Network.emulateNetworkConditions`(Fast 3G 量级:高延迟 + 限吞吐)回放
- * J2(注册)与 J9(计划):断言
+ * J2(注册)与 J9(用量总览;计划域已物理退役):断言
  * * 慢加载期间**首载骨架/LoadingOverlay 语义正确**(遮罩随数据到位而收敛,
  *   不出现「永远转圈」的竞态遮罩);
  * * 节流态下表单可用(校验错误如实呈现,机制不吞异常);
@@ -49,18 +49,18 @@ test.describe('S2 弱网节流回放', () => {
     expect(errors, `控制台错误: ${errors.slice(0, 5).join(' | ')}`).toHaveLength(0)
   })
 
-  test('J9 计划:弱网首载遮罩随数据收敛(无竞态死遮罩)', async ({ page }) => {
+  test('J9 用量总览:弱网首载遮罩随数据收敛(无竞态死遮罩)', async ({ page }) => {
     const fifties: string[] = []
     page.on('response', (r) => { if (r.status() >= 500) fifties.push(`${r.status()} ${r.url()}`) })
     const errors = collectConsoleErrors(page)
     // 登录走正常网络(loginAs 内多次导航,节流下会拖垮);数据页回放才节流
-    await loginAs(page, env.users.user, env.users.password, '/plans')
+    await loginAs(page, env.users.user, env.users.password, '/usage')
     await withThrottle(page, async () => {
-      await page.goto('/plans', { waitUntil: 'domcontentloaded' })
+      await page.goto('/usage', { waitUntil: 'domcontentloaded' })
       // 应用必挂载;慢加载允许遮罩/骨架短暂出现,但**必须收敛**
       await expect(page.locator('#app')).toBeVisible()
       await expect(page.locator('[data-testid="loading-overlay"]')).toHaveCount(0, { timeout: 15_000 })
-      // 数据到位后计划卡片区可见(至少一处周期/CTA 文案落屏)
+      // 数据到位后主内容可见
       await expect(page.locator('main').first()).toBeVisible()
     })
     expect(errors, `控制台错误: ${errors.slice(0, 5).join(' | ')}`).toHaveLength(0)

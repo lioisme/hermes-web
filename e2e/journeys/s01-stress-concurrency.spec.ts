@@ -23,6 +23,8 @@ test.describe('S1 并发读旅程回放', () => {
   test.skip(!RUN, '压测需 E2E_STRESS=1(缩略臂;长跑为 CI-nightly)')
 
   test('8 context × 读旅程 × 3 轮:零 console error + 零 5xx', async ({ browser }) => {
+    // 8 context × 3 轮 × 4 页 = 96 次整页回放;默认 45s 在共享 runner 上只够一半
+    test.setTimeout(300_000)
     const fifties: string[] = []
     const tasks = Array.from({ length: 8 }, async (_, i) => {
       const ctx = await browser.newContext({
