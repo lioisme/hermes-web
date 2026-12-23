@@ -202,6 +202,48 @@ describe('ProviderCredentialsPanel 管理端授权面 (TENNESSINE D2)', () => {
     document.body.innerHTML = ''
   })
 
+  it('账号密码手贴驱动:管理端双格提交 JSON 材料 + account_key', async () => {
+    const unbDriver = {
+      name: 'unbottled2api',
+      display_name: 'Unbottled.ai',
+      credential_acquisition_detail: [{ kind: 'account_password', paste: true, minted: false }],
+      credential_schema: [],
+    }
+    const pi = instance('pi_u', 'unbottled2api')
+    apiMock.providerInstancesApi.list.mockResolvedValue({ provider_instances: [pi], total: 1 })
+    apiMock.providerInstancesApi.get.mockResolvedValue(pi)
+    apiMock.providerInstancesApi.drivers.mockResolvedValue([unbDriver])
+    apiMock.providerInstancesApi.driverCatalog.mockResolvedValue({ drivers: [unbDriver], total: 1, unlinked_drivers: [] })
+    apiMock.providerInstancesApi.oauthProviders.mockResolvedValue({ providers: [] })
+    apiMock.providerInstancesApi.adminCreateInstanceCredential.mockResolvedValue({ provider_credential: { id: 'crd_u' } })
+    const w = mountInHost(ProviderCredentialsPanel, { props: { instanceId: 'pi_u' } })
+    await flushPromises()
+    await w.get('[data-testid="cred-create"]').trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('#cred-create-account')).not.toBeNull())
+    const account = document.body.querySelector('#cred-create-account') as HTMLInputElement
+    const key = document.body.querySelector('#cred-create-key') as HTMLInputElement
+    account.value = 'probe@example.com'
+    account.dispatchEvent(new Event('input', { bubbles: true }))
+    key.value = 'Pass#12345'
+    key.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    const submit = [...document.body.querySelectorAll('button')]
+      .find(b => b.textContent?.trim() === t('common.create'))
+    expect(submit).toBeTruthy()
+    submit!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    expect(apiMock.providerInstancesApi.adminCreateInstanceCredential).toHaveBeenCalledWith(
+      'pi_u',
+      expect.objectContaining({
+        auth_method: 'account_password',
+        account_key: 'probe@example.com',
+        api_key: JSON.stringify({ email: 'probe@example.com', password: 'Pass#12345' }),
+      }),
+    )
+    w.unmount()
+    document.body.innerHTML = ''
+  })
+
   it('单一授权方式(zcode):仅授权面板,零手贴兜底', async () => {
     apiMock.providerInstancesApi.oauthProviders.mockResolvedValue({
       providers: [{ id: 'zcode', display_name: 'ZCode', flows: ['device_code'] }],

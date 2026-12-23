@@ -217,6 +217,43 @@ describe('CredentialsPage 类型感知提交 (FERMIUM_V1 D7 令⑧;COPERNICIUM S
     document.body.innerHTML = ''
   })
 
+  it('账号密码双格(用户名 + 密码):密码封装 JSON 材料,用户名写 account_key', async () => {
+    apiMock.providerInstancesApi.userInstances.mockResolvedValue([
+      {
+        ...instance,
+        driver_name: 'unbottled2api',
+        credential_acquisition_detail: [{ kind: 'account_password', paste: true, minted: false }],
+      },
+    ])
+    apiMock.providerInstancesApi.submitCredential.mockClear()
+    const w = await mountCreate()
+    const account = document.body.querySelector('#pc-account') as HTMLInputElement | null
+    const key = document.body.querySelector('#pc-key') as HTMLInputElement | null
+    expect(account, '账号密码类型须渲染用户名格').toBeTruthy()
+    expect(key, '账号密码类型须渲染密码格').toBeTruthy()
+    account!.value = 'probe@example.com'
+    account!.dispatchEvent(new Event('input', { bubbles: true }))
+    key!.value = 'Pass#12345'
+    key!.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    const submitBtn = [...document.body.querySelectorAll('button')]
+      .find(b => b.textContent?.includes(t('provider.submitCredential')))
+    expect(submitBtn, '提交钮须在').toBeTruthy()
+    submitBtn!.click()
+    await flushPromises()
+    expect(apiMock.providerInstancesApi.submitCredential).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({
+        auth_method: 'account_password',
+        account_key: 'probe@example.com',
+        api_key: JSON.stringify({ email: 'probe@example.com', password: 'Pass#12345' }),
+      }),
+      expect.any(String),
+    )
+    w.unmount()
+    document.body.innerHTML = ''
+  })
+
   it('cookie 单声明:多行文本域原样提交(禁 trim,MENDELEVIUM_V1 D3 令④)', async () => {
     apiMock.providerInstancesApi.userInstances.mockResolvedValue([
       {

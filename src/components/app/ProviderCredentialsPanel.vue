@@ -253,7 +253,7 @@ const editDirty = computed(() => {
 })
 const createOpen = ref(false)
 const createSubmitting = ref(false)
-const createForm = ref({ label: '', api_key: '' })
+const createForm = ref({ label: '', api_key: '', account_key: '' })
 // FERMIUM_V1 D7(令⑧):平台引导凭据创建 = 类型感知(驱动 credential_acquisition
 // 手贴集单源;与用户面 CredentialsPage 同构,admin 面禁止再单 Key 假设)。
 const { drivers } = useProviderDrivers()
@@ -390,20 +390,30 @@ async function validateRow(row: ProviderCredential) {
 
 async function submitCreate() {
   if (createSubmitting.value) return
+  if (effectiveInstance.value == null) return
+  const kind = createKind.value || ''
+  if (createPasteKinds.value.length > 0 && !kind) return
   // cookie 秘密材料逐字保真(禁 trim);其余手贴类沿用 trim 语义
   const raw = createForm.value.api_key
-  const api_key = (createKind.value === 'cookie' ? raw : raw.trim())
-  if (!api_key || effectiveInstance.value == null) return
-  if (createPasteKinds.value.length > 0 && !createKind.value) return
+  let api_key = kind === 'cookie' ? raw : raw.trim()
+  let accountKey: string | undefined
+  if (kind === 'account_password') {
+    const email = createForm.value.account_key.trim()
+    if (!email || !raw.trim()) return
+    api_key = JSON.stringify({ email, password: raw.trim() })
+    accountKey = email
+  }
+  if (!api_key) return
   createSubmitting.value = true
   try {
     await providerInstancesApi.adminCreateInstanceCredential(effectiveInstance.value, {
       api_key,
       label: createForm.value.label.trim() || undefined,
-      auth_method: createKind.value || undefined,
+      auth_method: kind || undefined,
+      ...(accountKey ? { account_key: accountKey } : {}),
     })
     createOpen.value = false
-    createForm.value = { label: '', api_key: '' }
+    createForm.value = { label: '', api_key: '', account_key: '' }
     notifySuccess('common.createSuccess')
     reload()
   }
@@ -419,7 +429,7 @@ async function submitCreate() {
  *  通知/流态复位由 UpstreamOAuthFlowPanel 内聚。 */
 function onCreated() {
   createOpen.value = false
-  createForm.value = { label: '', api_key: '' }
+  createForm.value = { label: '', api_key: '', account_key: '' }
   reload()
 }
 
@@ -955,9 +965,18 @@ async function runBatch(op: BatchOp) {
                 </SelectContent>
               </Select>
             </Field>
-            <!-- COPERNICIUM S02(G1-T3,令⑱):account_password 账号格退役
-                 (custom 收口 api_key 单值;与用户面 CredentialsPage 同律) -->
-            <Field v-if="createKind === 'cookie'">
+            <!-- 账号密码材料 = 用户名/邮箱 + 密码 双格；密码走单密文槽，邮箱写 account_key -->
+            <template v-if="createKind === 'account_password'">
+              <Field>
+                <FieldLabel for="cred-create-account" required>{{ t('provider.credentialAccount') }}</FieldLabel>
+                <Input id="cred-create-account" v-model="createForm.account_key" autocomplete="username" required />
+              </Field>
+              <Field>
+                <FieldLabel for="cred-create-key" required>{{ t('provider.credentialPassword') }}</FieldLabel>
+                <PasswordInput id="cred-create-key" v-model="createForm.api_key" autocomplete="current-password" required />
+              </Field>
+            </template>
+            <Field v-else-if="createKind === 'cookie'">
               <!-- MENDELEVIUM_V1 D3(令④):Cookie 多行文本域(逐字保真) -->
               <FieldLabel for="cred-create-cookie" required>{{ t('provider.cookie') }}</FieldLabel>
               <Textarea id="cred-create-cookie" v-model="createForm.api_key" rows="4" autocomplete="off" />

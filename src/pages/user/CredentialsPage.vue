@@ -25,7 +25,6 @@ import { EMPTY_VALUE, formatEpochSeconds } from '@/lib/format'
 import { credentialAcquisitionLabel } from '@/lib/domain/credentialAcquisition'
 import { notifyError, notifySuccess } from '@/lib/notify'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -322,12 +321,6 @@ async function submitRename() {
                 <div class="grid grid-cols-2 gap-x-4 gap-y-2.5">
                   <MobileCardField :label="t('provider.value')" span="full" mono>
                     {{ row.key_hint || EMPTY_VALUE }}
-                    <Badge
-                      v-if="row.auth_method === 'account_password'"
-                      variant="outline"
-                      class="ml-1 text-xs"
-                      :data-testid="`credential-rebuild-${row.id}`"
-                    >{{ t('provider.credentialRebuildLabel') }}</Badge>
                   </MobileCardField>
                   <MobileCardField :label="t('provider.credentialType')">
                     {{ credentialAcquisitionLabel(row.auth_method) }}
@@ -415,14 +408,6 @@ async function submitRename() {
                 <!-- DUBNIUM_V1 D2(令②):认证方式列纯文字,去图标 -->
                 <div class="flex min-w-0 items-center gap-1">
                   <TruncatedText class="min-w-0 flex-1 text-xs" :text="credentialAcquisitionLabel(row.auth_method)" />
-                  <!-- COPERNICIUM S02(G1-T3,令⑱/Q-7):账密轨收口后存量行 fail-closed
-                       提示重建(提交面 manifest 闸已自动拒绝该型新凭证与再验证) -->
-                  <Badge
-                    v-if="row.auth_method === 'account_password'"
-                    variant="outline"
-                    class="shrink-0 text-xs"
-                    :data-testid="`credential-rebuild-${row.id}`"
-                  >{{ t('provider.credentialRebuildLabel') }}</Badge>
                 </div>
               </TableCell>
               <TableCell :class="COL.text.cls + ' font-mono text-xs'">

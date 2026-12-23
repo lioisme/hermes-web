@@ -47,6 +47,7 @@ const requestedInstance = computed(() => {
 const form = ref({
   instance_id: '',
   label: '',
+  account_key: '',
   api_key: '',
   visibility: 'public' as 'public' | 'private',
 })
@@ -82,22 +83,32 @@ watch(instances, (list) => {
 
 watch(() => form.value.instance_id, () => {
   selectedPasteKind.value = pasteKinds.value[0] ?? ''
+  form.value.account_key = ''
   fields.value = {}
 })
 
 async function submitPaste(): Promise<void> {
   const kind = selectedPasteKind.value || pasteKinds.value[0] || ''
   if (!form.value.instance_id || !kind || submitting.value) return
-  const isCookie = kind === 'cookie'
-  if (isCookie ? form.value.api_key.length === 0 : !form.value.api_key.trim()) return
+  const raw = form.value.api_key
+  let apiKey = kind === 'cookie' ? raw : raw.trim()
+  let accountKey: string | undefined
+  if (kind === 'account_password') {
+    const email = form.value.account_key.trim()
+    if (!email || !raw.trim()) return
+    apiKey = JSON.stringify({ email, password: raw.trim() })
+    accountKey = email
+  }
+  if (!apiKey) return
   submitting.value = true
   try {
     await providerInstancesApi.submitCredential(
       form.value.instance_id,
       {
         label: form.value.label.trim() || undefined,
-        api_key: isCookie ? form.value.api_key : form.value.api_key.trim(),
+        api_key: apiKey,
         auth_method: kind,
+        ...(accountKey ? { account_key: accountKey } : {}),
         fields: Object.keys(fields.value).length > 0 ? fields.value : undefined,
         visibility: form.value.visibility,
       },
@@ -264,7 +275,17 @@ async function onOAuthCreated(): Promise<void> {
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field v-if="selectedPasteKind === 'cookie'">
+                <template v-if="selectedPasteKind === 'account_password'">
+                  <Field>
+                    <FieldLabel for="pc-account" required>{{ t('provider.credentialAccount') }}</FieldLabel>
+                    <Input id="pc-account" v-model="form.account_key" autocomplete="username" />
+                  </Field>
+                  <Field>
+                    <FieldLabel for="pc-key" required>{{ t('provider.credentialPassword') }}</FieldLabel>
+                    <PasswordInput id="pc-key" v-model="form.api_key" autocomplete="current-password" />
+                  </Field>
+                </template>
+                <Field v-else-if="selectedPasteKind === 'cookie'">
                   <FieldLabel for="pc-cookie" required>{{ t('provider.cookie') }}</FieldLabel>
                   <Textarea
                     id="pc-cookie"
