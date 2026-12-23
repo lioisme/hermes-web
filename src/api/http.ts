@@ -262,8 +262,6 @@ const ERROR_CODE_KEYS: Record<string, MessageKey> = {
   cycle_not_offered: 'common.errCycleNotOffered',
   invalid_cycle: 'common.errInvalidCycle',
   invalid_api_key_prefix: 'common.errApiKeyPrefix',
-  // YTTERBIUM_V1 D5(令⑤,审计 YT-12):价格同步代理前缀形态码
-  invalid_price_sync_proxy: 'common.errPriceSyncProxy',
   invalid_price: 'common.errInvalidPrice',
   free_multiplier_must_be_zero: 'common.errFreeMultiplierMustBeZero',
   invalid_mail_sender: 'common.errInvalidMailSender',

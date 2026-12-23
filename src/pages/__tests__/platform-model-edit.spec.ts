@@ -11,7 +11,7 @@ import { virtualModelSchema } from '@/forms/schemas'
 
 /**
  * NEXUS_V2 D3(REQ-03)契约:平台模型新增/编辑为独立专属页 ——
- * - 创建态缺省(策略 priority_weight / 三价 0 / 档位 normal),提交 createVirtualModel 后回列表;
+ * - 创建态缺省(策略 ordered / 三价 0 / 档位 normal),提交 createVirtualModel 后回列表;
  * - 编辑态经 virtualModel 快照回填,提交 updateVirtualModel 后回列表;
  * - COBALT_V1 D14(V355):档位选择器(普通/测试/免费);D12(V352):倍率第二价格轨退役。
  */
@@ -46,7 +46,7 @@ function dto(): VirtualModelDto {
     id: 7,
     name: 'alpha',
     description: 'd',
-    // WO-154 令⑤:真形 DTO 只有策略挂靠 id(旧 routing_strategy 列已退役)
+    // OGANESSON_V1 T3.1:真形 DTO 携带两值 routing_policy 列
     routing_policy: 'weighted',
     input_price: 1.5,
     output_price: 2,

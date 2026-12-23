@@ -378,30 +378,11 @@ export interface ClientWhitelistItem {
   created_at: number
 }
 
-export type RoutingStrategy = 'priority_weight' | 'weighted_round_robin' | 'failover' | 'random'
+/** OGANESSON_V1 T3.2:路由策略两值闭集(平台模型行 `routing_policy` 列) */
+export type RoutePolicyKind = 'ordered' | 'weighted'
 
-export const ROUTING_STRATEGIES: RoutingStrategy[] = [
-  'priority_weight',
-  'weighted_round_robin',
-  'failover',
-  'random',
-]
-
-/** PRASEODYMIUM_V1(072):路由策略注册表行(路由层 kind 词表,ADR-P1) */
-export type RoutePolicyKind =
-  | 'priority_weight'
-  | 'weighted_round_robin'
-  | 'failover'
-  | 'random'
-  | 'least_inflight'
-  | 'least_cost'
-
-/** PRASEODYMIUM_V1(072):凭证调度策略 kind 词表(ADR-P1 同构) */
-export type AttemptPolicyKind =
-  | 'credential_major'
-  | 'round_robin_endpoint_major'
-  | 'weighted_random'
-  | 'fill_first'
+/** OGANESSON_V1 T3.2:凭证调度策略三值闭集(提供商行 `credential_policy` 列) */
+export type AttemptPolicyKind = 'rotate' | 'ordered' | 'weighted'
 
 /** YTTRIUM_V1 D1.6 + PRASEODYMIUM_V1 D8:腿熔断快照行 */
 export interface LegHealthEnvelope { object: string; legs: LegHealthRowDto[] }
@@ -759,8 +740,6 @@ export interface VirtualModelWire {
 }
 
 export interface VirtualModelDto extends VirtualModelWire {
-  /** 生效策略 kind(列表派生:策略行 kind,未挂靠 = priority_weight) */
-  routing_policy_kind?: string | null
   /** Detail GET: aggregate live upstream capacity; 0 = unlimited (or no live candidates). */
   capacity_limit?: number
   /**

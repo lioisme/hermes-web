@@ -1,13 +1,11 @@
 <script setup lang="ts">
 /**
- * 路由治理(SAMARIUM_V1 D4,第六十次业主要求④「路由策略支持在前端界面统一
- * 管理配置,而不是黑箱」)。三分区(Tab 身份在路径段,V115):
- * * 策略模型:分流策略是平台模型行上的 `routing_policy` 列(ordered|weighted),
+ * 路由治理(SAMARIUM_V1 D4,第六十次业主要求④)。两分区(Tab 身份在路径段,V115):
  * * 归因规则:ErrorRule CRUD + 优先级拖拽重排(ADR-P3);
  * * 健康与回放:腿熔断快照 + 账号窗人工解除(AC-RG4)+ 决策链回放(ADR-P6)。
  *
- * 数据面 = 既有 `routingApi` 全量(D4 前零页面消费的黑箱面);策略创建/编辑
- * 走弹窗表单(kind 闭集下拉 + params JSON 文本域,写路径校验归后端)。
+ * 分流策略已收敛为平台模型行上的 `routing_policy` 列(ordered|weighted),
+ * 旧策略注册表及其创建/编辑弹窗已退役;数据面 = `routingApi`。
  */
 import { computed, ref, watch } from 'vue'
 import { Inbox, SquarePen, Trash2, TriangleAlert } from 'lucide'
@@ -312,7 +310,7 @@ watch([rulesHandle.error, healthHandle.error, blocksHandle.error], (errs) => {
       </TabsList>
     </Tabs>
 
-    <!-- SAMARIUM_V1 D5/D6:协议注册表卡(路由的准入面,与策略注册表同域) -->
+    <!-- SAMARIUM_V1 D5/D6:协议注册表卡(路由的准入面) -->
     <ProtocolsCard />
 
     <!-- ─── 归因规则(含错误契约登记簿)─── -->

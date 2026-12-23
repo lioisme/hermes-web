@@ -68,12 +68,9 @@ export const DYNAMIC_KEY_DOMAINS: Array<[prefix: string, values: readonly string
   ],
   // 邮件场景三值(`verification.rs::CodePurpose` 的同源镜像)
   ['mailTemplates.purpose', ['register', 'rebind_email', 'password_reset']],
-  // `api/types.ts::RoutingStrategy`
-  // PRASEODYMIUM_V1(072):路由策略 kind 词表(+ least_inflight 新形态)——
-  // 真值源 = 核心 RoutePolicyKind 注册表(平台模型两页按 `strategy.${kind}` 拼)。
-  // FERRUM_V1 D3:凭证调度策略拼键域(`attemptPolicy.*`)随提供商编辑页退役删除。
-  // WO-146 C-T5:+ least_cost(PriceBook sale 升序,并列回 SWRR)。
-  ['strategy', ['priority_weight', 'weighted_round_robin', 'failover', 'random', 'least_inflight', 'least_cost']],
+  // `api/types.ts::RoutePolicyKind`(OGANESSON_V1 T3.2 收敛为两值;
+  // 平台模型两页按 `strategy.${kind}` 拼)。
+  ['strategy', ['ordered', 'weighted']],
   // `api/types.ts::WalletTransactionDto['kind']`
   // FERRUM_V1 D3:值域随 IRIDIUM_V1 订阅退役收口(`subscription` 已从类型联合删除;
   // 旧域逐值臂会把退役值误报成缺键,故与真值源保持逐值等值)。
@@ -113,7 +110,7 @@ export const OPEN_DYNAMIC_KEY_PREFIXES: string[] = [
   'oauth.fields.',
   'oauth.gateFields.',
   // WO-165 令②⑥:营销驱动 manifest 的标签键(服务端声明;五语齐备由
-  // `marketing_driver_i18n.mjs` 门禁校验,本表只做拼键豁免)。
+  // 驱动自带五语 i18n 校验,本表只做拼键豁免)。
   'marketing.driver.',
   'marketing.gate.',
   'marketing.field.',

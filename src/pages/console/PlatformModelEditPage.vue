@@ -30,8 +30,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { notifyError, notifySuccess } from '@/lib/notify'
 
 // NEXUS_V2 D3(REQ-03):平台模型新增/编辑为独立专属页(对话框退役;ProviderEditPage 范式)
-// WO-154 令⑤:旧「分流策略」列已物理退役(现状 = 策略注册表挂靠,NULL = priority_weight),
-// 本页只保留策略挂靠选择;列表策略徽标由 `routing_policy_kind` 派生。
+// OGANESSON_V1 T3.1:分流策略是平台模型行上的两值列(ordered | weighted,缺省 ordered),
+// 本页直接编辑 `routing_policy`;旧策略注册表挂靠已退役。
 /** COBALT_V1 D14(V355):平台模型三档(普通/测试/免费) */
 const MODEL_TIERS: ModelTier[] = ['normal', 'test', 'free']
 /** 15D D02:按量/按次双计价(per_token 缺省;per_request = 按次单价恒算) */

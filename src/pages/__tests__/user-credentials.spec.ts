@@ -194,9 +194,9 @@ describe('CredentialsPage 类型感知提交 (FERMIUM_V1 D7 令⑧;COPERNICIUM S
     document.body.innerHTML = ''
   })
 
-  it('账密轨退役(COPERNICIUM S02 令⑱):提交载荷不含 account_key,auth_method 随声明', async () => {
+  it('单声明驱动:提交载荷不含 account_key,auth_method 随声明', async () => {
     const w = await mountCreate()
-    // custom 收口后:单声明无选择器、无账号格,密码格直出
+    // 单声明(api_key):无类型选择器、无账号格,密码格直出
     expect(document.body.querySelector('#pc-kind')).toBeNull()
     expect(document.body.querySelector('#pc-account')).toBeNull()
     const key = document.body.querySelector('input#pc-key') as HTMLInputElement | null
@@ -287,7 +287,7 @@ describe('CredentialsPage 类型感知提交 (FERMIUM_V1 D7 令⑧;COPERNICIUM S
 
   it('api_key 类型:单密码格 + auth_method 随提交', async () => {
     const w = await mountCreate()
-    // 默认类型 = 声明序第一项 api_key:账密轨退役后无账号格,有密码格
+    // 默认类型 = 声明序第一项 api_key:无账号格,有密码格
     expect(document.body.querySelector('#pc-account')).toBeNull()
     const key = document.body.querySelector('#pc-key')
     expect(key).toBeTruthy()

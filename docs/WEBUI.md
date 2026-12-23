@@ -35,8 +35,11 @@ at runtime.
 `/keys`, `/user/:id`, `/id/:username`, `/settings`, `/sessions`.
 
 `/credentials/new` is the standalone add-credential page: provider, note,
-visibility and credential material (authorization flow or pasted secret), with
-the same validation-on-submit behavior as before.
+visibility and credential material. Depending on the driver's declared
+acquisition it takes an authorization flow, a pasted secret (key, token or
+cookie), or the two-field `account_password` form (username/email plus
+password), which is encoded as `{"email","password"}` in `api_key` with the
+email mirrored in `account_key`. Validation happens on submit.
 
 `/rewards` is the activity center: activities with their gifts, task progress,
 limits and popup flag, the caller's quota cards with a detail/usage dialog, and
@@ -67,6 +70,11 @@ redirects to the codes tab. `/console/rewards` redirects to
 
 The admin sidebar has one registry, `src/lib/adminNav.ts`. Old console
 paths redirect to the current route.
+
+Provider instances and credentials support an optional egress proxy
+(`http`, `https`, `socks5` or a `vless://` link). The console never receives
+the sealed URL: it shows the masked hint from the API, with reveal and clear
+actions that write the new value or clear the field.
 
 ## Admin console conventions
 

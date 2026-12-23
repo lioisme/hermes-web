@@ -451,7 +451,8 @@ describe('动态键与直穿门禁 (STRATUM D12 / 要求⑩)', () => {
   it('拼键穷举:闭合值域逐值在全语种都有料(D12-a)', () => {
     const known = new Set(dictKeys('zh'))
     for (const [prefix, values] of DYNAMIC_KEY_DOMAINS) {
-      expect(values.length, `${prefix} 值域`).toBeGreaterThanOrEqual(3)
+      // OGANESSON_V1 T3.2:strategy 闭集收敛为两值(ordered | weighted)。
+      expect(values.length, `${prefix} 值域`).toBeGreaterThanOrEqual(prefix === 'strategy' ? 2 : 3)
       for (const v of values) {
         const key = `${prefix}.${v}`
         expect(known.has(key), `zh 缺键 ${key}`).toBe(true)
@@ -487,7 +488,7 @@ describe('动态键与直穿门禁 (STRATUM D12 / 要求⑩)', () => {
     // ⇒ 下限按剩余在役字段 16 校准(仍防「采集面空转」,非质量阈值)。
     ['oauth.fields', 16],
     // WO-165 令②⑥:营销驱动 manifest 标签(服务端声明;五语齐备由
-    // `marketing_driver_i18n.mjs` 门禁管,本表只登记拼键域与下限防空转)。
+    // 驱动自带 i18n 校验管,本表只登记拼键域与下限防空转)。
     // WO-166 令③:条件域统一归门槛,任务专有驱动 4 件(bind_provider/token_usage
     // 已迁门槛域)⇒ 下限按在役 4 校准(仍防「采集面空转」,非质量阈值)。
     ['marketing.driver', 4],

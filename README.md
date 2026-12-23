@@ -18,7 +18,7 @@ pointed at a gateway through a configured API base.
   gateway's CI checks the two against each other at the pinned revision.
 - `dist/seo-manifest.json` and the `*.snapshot.html` prerender files are
   consumed by the gateway's document routes. Keep them in the build output.
-- Two unit tests read sibling checkouts (`../hermes-core` and
+- Several unit tests read sibling checkouts (`../hermes-core` and
   `../hermes-router`) to compare declared catalogs. Set `HERMES_CORE_DIR` or
   `HERMES_ROUTER_DIR` when the repositories are checked out elsewhere.
 
