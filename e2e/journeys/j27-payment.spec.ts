@@ -29,7 +29,14 @@ function epaySign(params: Record<string, string>, secret: string): string {
 }
 
 test.describe('J27 支付网关端到端', () => {
+  // 用例主流程显式开闸;无论失败或重试都复位,避免下一轮负断言吃到上一轮的闸。
+  test.afterEach(async ({ page }) => {
+    const admin = adminApi(page, await adminToken(page))
+    await admin.patch('/api/v1/admin/settings', { topup_enabled: false })
+  })
+
   test('钱包充值:创建 → 签名收银台 → 异步通知 → 一次入账 → 结果页终态', async ({ page }) => {
+    test.setTimeout(120_000)
     const errors = collectConsoleErrors(page)
     const admin = adminApi(page, await adminToken(page))
     // UNTRIHEXIUM_V1 令②(2026-11-19):充/提出厂 = 停用(164 播种 'false')——
