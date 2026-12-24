@@ -29,16 +29,14 @@ function epaySign(params: Record<string, string>, secret: string): string {
 }
 
 test.describe('J27 支付网关端到端', () => {
-  // 用例主流程显式开闸;无论失败或重试都复位,避免下一轮负断言吃到上一轮的闸。
-  test.afterEach(async ({ page }) => {
-    const admin = adminApi(page, await adminToken(page))
-    await admin.patch('/api/v1/admin/settings', { topup_enabled: false })
-  })
-
   test('钱包充值:创建 → 签名收银台 → 异步通知 → 一次入账 → 结果页终态', async ({ page }) => {
     test.setTimeout(120_000)
     const errors = collectConsoleErrors(page)
     const admin = adminApi(page, await adminToken(page))
+    // 重试时上一轮可能已把闸打开(失败前不会走到复位),先复原种子态再验负断言。
+    if (test.info().retry > 0) {
+      await admin.patch('/api/v1/admin/settings', { topup_enabled: false })
+    }
     // UNTRIHEXIUM_V1 令②(2026-11-19):充/提出厂 = 停用(164 播种 'false')——
     // 负断言:停用态钱包页无充值钮(令②「停用时钱包界面不展示充值和提现的按钮」)
     await loginAs(page, env.users.user, env.users.password, '/wallet')
@@ -121,6 +119,8 @@ test.describe('J27 支付网关端到端', () => {
 
   test('管理台账:充值单行与回调尝试行随结算可见', async ({ page }) => {
     // 本用例自带一笔完整结算 ⇒ 不依赖上一条的产物(顺序无关)。
+    const admin = adminApi(page, await adminToken(page))
+    await admin.patch('/api/v1/admin/settings', { topup_enabled: true })
     // 结算腿走 HTTP(创建 + 通知),**页面只以管理员态出现** ——
     // 若先用 loginAs 换成本人会话再进 `/console/...`,守卫会弹回,
     // 台账自然零行(那测的是守卫,不是台账)。
@@ -154,6 +154,8 @@ test.describe('J27 支付网关端到端', () => {
   })
 
   test('伪造签名的通知不得入账(V-018 的入站半区)', async ({ page }) => {
+    const admin = adminApi(page, await adminToken(page))
+    await admin.patch('/api/v1/admin/settings', { topup_enabled: true })
     const { access_token } = await apiLogin(page, env.users.user, env.users.password)
     const auth = { Authorization: `Bearer ${access_token}` }
     await loginAs(page, env.users.user, env.users.password, '/wallet')
