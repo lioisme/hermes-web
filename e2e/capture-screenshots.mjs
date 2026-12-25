@@ -32,7 +32,7 @@ await page.click('[data-testid="login-submit"]')
 await page.waitForURL('**/usage', { timeout: 30_000 })
 
 for (const [name, path] of shots) {
-  await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' })
+  await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' })
   // 图表/表格的异步绘制窗口(引擎异步入 DOM)
   await page.waitForTimeout(1500)
   await page.screenshot({ path: `../docs/assets/${name}.png`, fullPage: false })

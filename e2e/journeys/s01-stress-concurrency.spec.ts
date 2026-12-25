@@ -38,7 +38,8 @@ test.describe('S1 并发读旅程回放', () => {
       for (let round = 0; round < 3; round++) {
         for (const p of paths) {
           await page.goto(p, { waitUntil: 'domcontentloaded' })
-          await page.waitForLoadState('networkidle')
+          // 常驻 SSE 连接下不能再等 networkidle；等待首屏取数窗即可。
+          await page.waitForTimeout(300)
         }
       }
       await ctx.close()
