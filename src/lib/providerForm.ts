@@ -184,6 +184,7 @@ export function toCreateBody(driverName: string, state: ProviderFormState) {
     tls_verify: state.tls_verify,
     user_agent_strategy: state.user_agent_strategy,
     user_agent: state.user_agent.trim(),
+    credential_policy: state.credential_policy,
   }
 }
 

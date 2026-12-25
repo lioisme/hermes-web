@@ -1388,12 +1388,11 @@ export interface CatalogModelDto {
   }
   /**
    * BERKELIUM_V1 D7(令⑥):Uptime **行内嵌**(与目录同帧到达,零第二请求)。
-   * UNTRIHEXIUM_V1 令⑨(2026-11-19,改判 IODINE D1/D7 目录面):随 `window_hours`
-   * 同窗 —— ≤48h `grain=hour` 小时桶 / >48h `grain=day` 日桶;summary 键粒度
-   * 中性;`view=selectable` 时服务端剥离(可用性面只住目录)。
+   * 短窗可用一刻钟桶；粒度描述桶宽，窗口时长仍以 window_hours 为准。
+   * `view=selectable` 时服务端剥离(可用性面只住目录)。
    */
   uptime?: {
-    grain: 'hour' | 'day'
+    grain: 'quarter_hour' | 'hour' | 'day'
     window_hours: number
     window_days: number | null
     /** UNQUADUNIUM_V1 令⑤:窗口真实起止(epoch 秒;前端按窗口均分 N 槽) */

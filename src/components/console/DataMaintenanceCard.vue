@@ -459,8 +459,9 @@ async function restore(): Promise<void> {
         <TablePanelSkeleton
           v-if="runsHandle.phase.value === 'loading'"
           bare
-          :gap="4"
+          :gap="0"
           :rows="archivePageSize"
+          :columns="6" row-height="two-line" :toolbar="false" pager-class="mt-0"
         />
         <Empty
           v-else-if="runsHandle.error.value"
@@ -575,7 +576,7 @@ async function restore(): Promise<void> {
             <PasswordInput
               id="dm-rotate-new"
               v-model="rotateNew"
-              autocomplete="new-password"
+              autocomplete="off"
             />
           </div>
           <Button class="self-end" variant="outline" size="sm" :disabled="rotateBusy" @click="generateNewSecret">

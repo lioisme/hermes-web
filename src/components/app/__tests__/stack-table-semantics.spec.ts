@@ -189,7 +189,10 @@ describe('StackTable 表结构语义 (AC-04)', () => {
       import.meta.glob<string>([
         '../../../components/console/UsersPanel.vue',
         '../../../pages/console/UsageAdminPage.vue',
-        '../../../pages/console/RoutingGovernancePage.vue',
+        '../../../components/console/RoutingRulesPanel.vue',
+        '../../../components/console/RoutingHealthPanel.vue',
+        '../../../components/console/RoutingAccountsPanel.vue',
+        '../../../components/console/RoutingReplayPanel.vue',
         '../../../pages/console/ConsolePaymentsPage.vue',
       ], {
         query: '?raw',
@@ -197,7 +200,7 @@ describe('StackTable 表结构语义 (AC-04)', () => {
         eager: true,
       }),
     )
-    expect(srcs.length, '夹具清单与实际文件数漂移').toBe(4)
+    expect(srcs.length, '三页及四个治理面板必须全部命中').toBe(7)
     let tables = 0
     let named = 0
     for (const src of srcs) {

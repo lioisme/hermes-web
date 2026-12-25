@@ -2,7 +2,7 @@
 
 The console is a Vue single-page application built by Vite. It lives in this
 repository (`hermes-web`). The gateway embeds a build of it at compile time, and
-the same build can be hosted on any static host.
+a separate build can be hosted on a static host.
 
 ## Stack
 
@@ -28,6 +28,10 @@ at runtime.
   callback), `/forgot-password`
 - `/403`, catch-all 404
 
+In the development build, `/models` offers a manual cards/table switch for
+public platform models. This is a display preference, not model administration
+or a change to `GET /v1/models`.
+
 ### Signed-in workspace
 
 `/usage`, `/billing`, `/checkout`, `/wallet`, `/credentials`,
@@ -46,8 +50,7 @@ limits and popup flag, the caller's quota cards with a detail/usage dialog, and
 the caller's gift issues. Gift-code redemption lives on `/wallet`. Activity
 cards show task progress inline and open the full task list from a "view tasks"
 dialog, so cards keep a constant height. `/wallet`
-covers balance, transactions, top-ups and withdrawals only; it has no code-
-redemption form. `/sessions` lists the caller's sessions in the same card/list
+also covers balance, transactions, top-ups and withdrawals. `/sessions` lists the caller's sessions in the same card/list
 grammar as the other tables (user agent, IP, created/last-seen/expires, current
 badge) and supports batch revoke/delete plus row actions; it is reachable from
 the Appbar user menu rather than the sidebar.
@@ -63,6 +66,11 @@ models, credentials), `/console/payments`, `/console/routing`,
 `/console/mail`, `/console/users`, `/console/identification`,
 `/console/marketing`, `/console/oauth`, `/console/settings`.
 
+On the development branch, `/console/routing` has six tabs: Error rules,
+Error registry, Protocols, Routing health, Account restrictions and Decision
+replay. These are not additional routing policies. A capacity failure marks a
+model leg busy temporarily; it does not count toward the channel error rate.
+
 `/console/marketing` has four tabs: gifts, tasks, activities and gift codes.
 Gift code batches are created and managed there; `/console/redeem-codes`
 redirects to the codes tab. `/console/rewards` redirects to
@@ -71,10 +79,24 @@ redirects to the codes tab. `/console/rewards` redirects to
 The admin sidebar has one registry, `src/lib/adminNav.ts`. Old console
 paths redirect to the current route.
 
-Provider instances and credentials support an optional egress proxy
-(`http`, `https`, `socks5` or a `vless://` link). The console never receives
-the sealed URL: it shows the masked hint from the API, with reveal and clear
-actions that write the new value or clear the field.
+Providers whose driver allows an egress proxy support HTTP(S), SOCKS5/SOCKS5H
+or a `vless://` link. VLESS carries TCP via RAW/TCP or WebSocket. REALITY
+requires `sni` and `pbk`; `pqv` is unsupported. Vision requires RAW/TCP plus
+TLS 1.3 or REALITY, never WebSocket. The normal response only contains a masked
+hint. An explicit admin reveal returns the plaintext and is audited.
+
+## List notifications (development)
+
+These SSE streams require a matching development gateway; they are not part of
+0.0.4. Use `Authorization: Bearer <JWT>` on `GET /api/v1/events/{topic}` for the
+current user or `GET /api/v1/admin/events/{topic}` with an admin JWT. The topic
+is `calls`, `wallet` or `credentials`. Only admin `credentials` accepts an
+optional `?instance_uid=…`. Never put a JWT in a URL or use an inference key.
+
+`ready` and `change` carry minimal notifications, not records or inference
+output. Re-read only the relevant list through the normal API. Do not replace
+an open detail view or edit form. The stream closes on session revocation or
+access-token expiry. This `ready` event is not the `/ready` deployment probe.
 
 ## Admin console conventions
 
@@ -209,7 +231,7 @@ serves the embedded assets:
 - `/manifest.webmanifest`, `/robots.txt` and `/sitemap.xml` are generated at
   runtime from the brand settings.
 
-Hosted separately: the same `dist/` on Netlify, Vercel, GitHub Pages, Cloudflare
+Hosted separately: build `dist/` with `VITE_API_BASE_URL` for deployment on Netlify, Vercel, GitHub Pages, Cloudflare
 Pages or Cloudflare Workers, pointed at a gateway through the API base. See
 [DEPLOYMENT.md](DEPLOYMENT.md). Known limits of this form: documents and runtime
 endpoints (`/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`) are not

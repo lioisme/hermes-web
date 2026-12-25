@@ -28,7 +28,7 @@ import { t } from '@/locales'
 import { providerName, upstreamModelTitle } from '@/lib/domain/driverLabels'
 import { COL } from '@/lib/columns'
 import { DIALOG_WIDTH } from '@/lib/dialog'
-import { PAGE_SIZE_DEFAULT, SEARCH_DEBOUNCE_MS } from '@/lib/list'
+import { SEARCH_DEBOUNCE_MS } from '@/lib/list'
 import { copyText } from '@/lib/copy'
 import { groupCatalogModels, type CatalogGroup } from '@/lib/domain/catalog'
 import { BatchToolbar, DriverIcon, FilterBar, FilterSelect, LoadingOverlay, MobileCard, MobileCardField, MobileCardList, ModelIcon, MultiSelectCombobox, PagerBar, RowActions, SearchInput, StackTable, TruncatedText } from '@/lib/components'
@@ -390,7 +390,7 @@ function instanceLabel(id: string): string {
 
 <template>
   <Card>
-    <CardContent class="flex flex-col gap-3 pt-6">
+    <CardContent class="relative flex flex-col gap-3 pt-6">
       <!-- UNHEXBIUM W1(令①):筛选行唯一容器 = FilterBar;尺寸一律官方缺省档 -->
       <FilterBar>
         <FilterSelect
@@ -467,11 +467,12 @@ function instanceLabel(id: string): string {
         @clear="batch.clear()"
       />
       <TablePanelSkeleton
-        v-if="!modelsHandle.loadedOnce.value && modelsHandle.phase.value === 'loading'"
+        v-if="modelsHandle.phase.value === 'loading' || instancesHandle.phase.value === 'loading'"
         bare
         :gap="3"
-        :rows="PAGE_SIZE_DEFAULT"
+        :rows="pageSize"
         :toolbar="false"
+        :columns="instanceId == null ? 6 : 5" :mobile-fields="instanceId == null ? 5 : 3" row-height="two-line" pager-class="mt-2"
       />
       <!-- BERKELIUM D8(令⑦):错误与空态分因(失败不得伪装成「暂无模型」) -->
       <Empty v-else-if="modelsHandle.phase.value === 'error'">
@@ -484,16 +485,6 @@ function instanceLabel(id: string): string {
           <EmptyTitle>{{ t('provider.modelsEmpty') }}</EmptyTitle>
         </EmptyHeader>
       </Empty>
-      <!-- MENDELEVIUM_V1 D4(令⑦):表就绪 = 模型 ∧ 实例双源合取
-           (提供商列/筛选依赖 instancesHandle;旧形先出表头后补实例列)。 -->
-      <TablePanelSkeleton
-        v-else-if="!instancesHandle.loadedOnce.value"
-        bare
-        :gap="0"
-        :rows="5"
-        :toolbar="false"
-        :pager="false"
-      />
       <StackTable v-else :caption="t('provider.modelsTitle')">
         <template #mobile>
           <MobileCardList :rows="models">
@@ -626,7 +617,7 @@ function instanceLabel(id: string): string {
       </StackTable>
       <!-- FERMIUM_V1 D5(令⑥):服务端分页(与平台模型 PagerBar 同式) -->
       <div
-        v-if="models.length > 0"
+        v-if="models.length > 0 && instancesHandle.loadedOnce.value"
         class="mt-2"
       >
         <PagerBar
@@ -643,7 +634,7 @@ function instanceLabel(id: string): string {
           <DialogHeader>
             <DialogTitle>{{ editing ? t('provider.editModel') : t('provider.addModel') }}</DialogTitle>
           </DialogHeader>
-          <form @submit.prevent="submit">
+          <form autocomplete="off" @submit.prevent="submit">
             <FieldGroup>
               <!-- WO-123 令⑦:单实例视图(宿主页受控 instanceId)手动添加不得再选
                    提供商 —— 上下文已锁定;全局视图保留选择。 -->
@@ -783,7 +774,7 @@ function instanceLabel(id: string): string {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <LoadingOverlay :active="modelsHandle.loadedOnce.value && modelsHandle.phase.value === 'loading'" />
+      <LoadingOverlay :active="modelsHandle.loadedOnce.value && modelsHandle.loading.value" />
     </CardContent>
   </Card>
 </template>

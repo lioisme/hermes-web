@@ -447,6 +447,7 @@ const roleBadge = computed(() => {
             :gap="3"
             :rows="eventsPageSize"
             :toolbar="false"
+            :columns="4" pager-class="mt-4"
           />
           <!-- COPERNICIUM S02 顺带整改:裸 Empty 入卡容器(EX-02a 令⑦卡片化) -->
           <Card v-else-if="events.length === 0">

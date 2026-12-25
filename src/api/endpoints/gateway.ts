@@ -20,6 +20,9 @@ export const gatewayEndpoints = {
   // TECHNETIUM_V1(第三十七次业主后令):公开排行榜(三维一次并出;口径服务端直出)
   analyticsRankings: '/api/v1/analytics/rankings',
   chatCompletions: '/v1/chat/completions',
+  /** 仅列表使用的变更流；详情与图表不得订阅。 */
+  events: (topic: 'calls' | 'wallet' | 'credentials') => `/api/v1/events/${topic}`,
+  adminEvents: (topic: 'calls' | 'wallet' | 'credentials') => `/api/v1/admin/events/${topic}`,
   // API keys(G-AP1:管理仅 JWT;网关调用接受 Bearer {prefix}-… 密钥;RECTIFY_V1 D5)
   keys: '/api/v1/keys',
   keysBatch: '/api/v1/keys/batch',

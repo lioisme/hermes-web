@@ -1,3 +1,4 @@
+import { NO_AUTOFILL } from '@/lib/utils'
 import type { MessageKey } from '@/locales'
 import { t } from '@/locales'
 import { notifyErrorText, notifySuccess } from '@/lib/notify'
@@ -52,6 +53,7 @@ function legacyCopy(text: string): boolean {
   if (typeof document === 'undefined') return false
   const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null
   const ta = document.createElement('textarea')
+  for (const [name, value] of Object.entries(NO_AUTOFILL)) ta.setAttribute(name, String(value))
   ta.value = text
   ta.setAttribute('readonly', '')
   ta.style.position = 'fixed'

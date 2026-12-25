@@ -46,7 +46,6 @@ const { ask } = useConfirm()
 const credentialId = computed(() => String(route.params.id))
 const credentialHandle = useAsyncData(() => providerInstancesApi.credential(credentialId.value), {
   queryKey: ['radon-credential', credentialId.value],
-  refetchInterval: 5000,
 })
 const metricsHandle = useAsyncData(() => providerInstancesApi.credentialMetrics(credentialId.value), {
   queryKey: ['radon-credential-metrics', credentialId.value],
@@ -402,7 +401,7 @@ const metricsItems = computed<StatItem[]>(() => {
         <DialogHeader>
           <DialogTitle>{{ t('common.rename') }}</DialogTitle>
         </DialogHeader>
-        <form @submit.prevent="submitRename">
+        <form autocomplete="off" @submit.prevent="submitRename">
           <Input
             v-model="renameLabel"
             maxlength="128"

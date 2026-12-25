@@ -116,6 +116,7 @@ const REGISTERED: Array<{ file: string, kind: PatternKey, count: number, why: st
   { file: 'components/app/UpstreamOAuthFlowPanel.vue', kind: 'timeout', count: 1, why: 'SEABORGIUM_V1 D6(令⑥):多类型凭证自动监听 —— 按 envelope.interval 长轮询 oauthComplete(监听中/成功/过期三态),单枚 pollTimer(setTimeout 自递归重排);stopListen/onBeforeUnmount/宿主 active 失活复位三处清零,零第二套轮询' },
   // WO-121：调用记录刷新交回既有vue-query引擎，旧活动域定时器/监听/收站补拉已删除。
   { file: 'lib/routePrefetch.ts', kind: 'timeout', count: 1, why: 'MOSCOVIUM_V1 D10(令⑤):idle 预取回退档(仅无 requestIdleCallback 环境走 setTimeout;主档 = idle 回调,常驻零定时器)' },
+  { file: 'lib/apiBase.ts', kind: 'timeout', count: 1, why: 'IRIS_V1 A1: 单次 /ready 探测的 5s 超时中止器；probeGateway 的 finally 必清，探测结束即释放' },
   { file: 'components/app/BatchToolbar.vue', kind: 'timeout', count: 1, why: 'MOSCOVIUM_V1 D6(令⑥):批量复制 Copy⇄Check 变形复位定时器(TH-01b 单例同律;1.5s 一拍复位)' },
   {
     file: 'lib/aliyun-captcha.ts',

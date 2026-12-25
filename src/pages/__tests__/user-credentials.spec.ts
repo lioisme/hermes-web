@@ -28,7 +28,7 @@ const apiMock = vi.hoisted(() => ({
 }))
 const askMock = vi.hoisted(() => vi.fn(() => Promise.resolve(true)))
 
-vi.mock('@/api', () => apiMock)
+vi.mock('@/api', () => ({ ...apiMock, accessToken: { value: null } }))
 vi.mock('@/oauth/api', () => ({ oauthApi: { start: vi.fn() }, oauthAdminApi: {} }))
 vi.mock('@/oauth/pending', () => ({ setPendingProvider: vi.fn(), getPendingProvider: vi.fn(), clearPendingProvider: vi.fn() }))
 vi.mock('@/oauth/composables/useOAuthIdentities', () => ({ useOAuthIdentities: () => ({ identities: [], loading: false, unlink: vi.fn(), refresh: vi.fn() }) }))
@@ -231,6 +231,9 @@ describe('CredentialsPage 类型感知提交 (FERMIUM_V1 D7 令⑧;COPERNICIUM S
     const key = document.body.querySelector('#pc-key') as HTMLInputElement | null
     expect(account, '账号密码类型须渲染用户名格').toBeTruthy()
     expect(key, '账号密码类型须渲染密码格').toBeTruthy()
+    expect(account?.autocomplete).toBe('off')
+    expect(key?.autocomplete).toBe('off')
+    expect(key?.form?.getAttribute('autocomplete')).toBe('off')
     account!.value = 'probe@example.com'
     account!.dispatchEvent(new Event('input', { bubbles: true }))
     key!.value = 'Pass#12345'
@@ -264,6 +267,8 @@ describe('CredentialsPage 类型感知提交 (FERMIUM_V1 D7 令⑧;COPERNICIUM S
     const w = await mountCreate()
     const area = document.body.querySelector('[data-testid="credential-cookie-input"]') as HTMLTextAreaElement | null
     expect(area, 'Cookie 多行文本域须在').toBeTruthy()
+    expect(area?.autocomplete).toBe('off')
+    expect(area?.getAttribute('spellcheck')).toBe('false')
     // 空白/换行为语义材料 —— 逐字保真(禁 trim)
     area!.value = '  sid=abc; token=xyz\n'
     area!.dispatchEvent(new Event('input'))
@@ -319,6 +324,25 @@ describe('CredentialsPage 类型感知提交 (FERMIUM_V1 D7 令⑧;COPERNICIUM S
     // 短信:手机号输入 + 发起
     const sms = document.body.querySelector('#pc-sms-phone')
     expect(sms, '短信手机号输入须在').toBeTruthy()
+    w.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('上游短信手机号、密码与验证码均不接受本站自动填充', async () => {
+    apiMock.providerInstancesApi.userInstances.mockResolvedValue([{
+      ...mintedInstance, oauth: { ...mintedInstance.oauth, flows: ['sms'], sms_password_required: true },
+    }])
+    const w = await mountCreate()
+    await w.get('#pc-sms-phone').setValue('13800000000')
+    await w.get('input[data-testid="credential-sms-password"]').setValue('test')
+    await w.get('[data-testid="credential-sms-start"]').trigger('click')
+    await flushPromises()
+    for (const id of ['phone', 'password', 'code']) {
+      const field = w.get(`input#pc-sms-${id}`)
+      expect(field.attributes('autocomplete')).toBe('off')
+      expect(field.attributes('data-1p-ignore')).toBe('true')
+    }
+    expect(w.get('#pc-sms-code').attributes('inputmode')).toBe('numeric')
     w.unmount()
     document.body.innerHTML = ''
   })
@@ -427,6 +451,29 @@ describe('CredentialsPage 实例可见性与停用呈现 (WO-111 G9-T2 令㉑ ·
 // FILTER_UNIFORMITY:提供商筛选 = 统一 FilterSelect(Popover+Command 单选);
 // 选中仍写回 filterInstance、回第一页并按实例重取。
 describe('CredentialsPage 提供商筛选 (FilterSelect)', () => {
+  it('连续输入仅查最终关键词，清空时取消旧查询，迟到响应不串行', async () => {
+    const read = apiMock.providerInstancesApi.myCredentialsPaged
+    const w = mountInHost(CredentialsPage)
+    await flushPromises()
+    read.mockClear()
+    const input = w.get('input[data-testid="credential-search"]')
+    let finish!: (result: unknown) => void
+    read.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    await input.setValue('a')
+    await input.setValue('ab')
+    await vi.waitFor(() => expect(read.mock.lastCall?.[3]).toBe('ab'))
+    expect(read).toHaveBeenCalledTimes(1)
+    const signal = read.mock.lastCall![4] as AbortSignal
+    await input.setValue('')
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+    expect(read.mock.lastCall?.[3]).toBeUndefined()
+    expect(signal.aborted).toBe(true)
+    finish({ provider_credentials: [], total: 0 })
+    await flushPromises()
+    expect(w.findComponent(CredentialsPage).vm).toMatchObject({ credTotal: 1 })
+    w.unmount()
+  })
+
   it('缺省「全部」;选中实例 → 谓词写回 + 回第一页', async () => {
     const w = mountInHost(CredentialsPage)
     await flushPromises()
@@ -438,12 +485,16 @@ describe('CredentialsPage 提供商筛选 (FilterSelect)', () => {
       credPage: number
     }
     vm.credPage = 3
+    await flushPromises()
+    apiMock.providerInstancesApi.myCredentialsPaged.mockClear()
     const filter = w.findComponent({ name: 'FilterSelect' })
     expect(filter.exists(), '筛选行必须用统一 FilterSelect').toBe(true)
     await filter.vm.$emit('update:modelValue', String(instance.id))
     await flushPromises()
     expect(vm.filterInstance, '选中实例必须写回查询谓词').toBe(String(instance.id))
     expect(vm.credPage, '筛选变更必须回第一页').toBe(1)
+    expect(apiMock.providerInstancesApi.myCredentialsPaged).toHaveBeenCalledTimes(1)
+    expect(apiMock.providerInstancesApi.myCredentialsPaged.mock.lastCall?.[2]).toBe(String(instance.id))
     w.unmount()
   })
 })

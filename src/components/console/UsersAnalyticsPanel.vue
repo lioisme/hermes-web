@@ -116,9 +116,7 @@ const oauthItems = computed(() => (data.value ? toOauthItems(data.value) : []))
       />
     </FilterBar>
 
-    <UsersAnalyticsSkeleton
-      v-if="handle.phase.value === 'loading'"
-    />
+    <UsersAnalyticsSkeleton v-if="handle.phase.value === 'loading'" body-only />
 
     <Empty
       v-else-if="handle.error.value"
@@ -141,13 +139,15 @@ const oauthItems = computed(() => (data.value ? toOauthItems(data.value) : []))
           :title="t('usersAnalytics.growthTitle')"
           test-id="users-analytics-growth"
         >
-          <BarChart
-            :items="growthItems"
-            orientation="vertical"
-            :series-label="t('usersAnalytics.seriesNewUsers')"
-            :value-format="formatQty"
-            :min-bar-width="28"
-          />
+          <div class="h-64">
+            <BarChart
+              :items="growthItems"
+              orientation="vertical"
+              :series-label="t('usersAnalytics.seriesNewUsers')"
+              :value-format="formatQty"
+              :min-bar-width="28"
+            />
+          </div>
         </ChartCard>
 
         <ChartCard
@@ -171,7 +171,8 @@ const oauthItems = computed(() => (data.value ? toOauthItems(data.value) : []))
         test-id="users-analytics-distribution"
         content-class="flex flex-col gap-6"
       >
-        <div class="grid gap-6 @3xl/main:grid-cols-3">
+        <!-- 与首载共用三行图例的保底空间，更多条目自然撑开，不截断。 -->
+        <div class="grid gap-6 *:min-h-95 @3xl/main:grid-cols-3">
           <section
             class="flex min-w-0 flex-col gap-3"
             data-testid="users-analytics-email"

@@ -139,6 +139,7 @@ async function purge(): Promise<void> {
           :gap="4"
           :rows="pageSize"
           :toolbar="false"
+          :columns="4"
         />
         <!-- SPECTRUM D7:错误/空双分 -->
         <Empty

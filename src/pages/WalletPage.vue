@@ -23,6 +23,7 @@ import { QrCode } from '@/lib/components'
 import { notifyFromApiError } from '@/lib/notify'
 import { newIdempotencyKey } from '@/lib/idempotency'
 import { useAsyncData } from '@/composables/useAsyncData'
+import { useListEvents } from '@/composables/useListEvents'
 import { LoadingOverlay, NumberInput, PageHeader, PagerBar, TablePanelSkeleton, WalletTransactionsTable } from '@/lib/components'
 import { Button } from '@/components/ui/button'
 import {
@@ -79,13 +80,15 @@ async function loadBalance() {
 // ── 流水(服务端分页,默认 20/页;时间倒序由后端保证)──
 const page = ref(1)
 const pageSize = computed({ get: () => ui.listPageSize, set: v => { ui.listPageSize = v; page.value = 1 } })
+const listReady = useListEvents('wallet', () => txHandle.run())
 const txHandle = useAsyncData(signal =>
   gatewayApi.walletTransactions(page.value, pageSize.value, signal),
+  { immediate: listReady, queryKey: ['wallet-transactions', page, pageSize], arrayKey: 'transactions' },
 )
 const txRows = computed(() => txHandle.data.value?.transactions ?? [])
 const txTotal = computed(() => txHandle.data.value?.total ?? 0)
 
-// T5 静默刷新(2026-12-14 令⑤):与账单口径一致——首载失败响亮,轮询失败静默保旧。
+// T5 静默刷新(2026-12-14 令⑤):与账单口径一致——首载失败响亮,后台重取失败静默保旧。
 watch(() => txHandle.error.value, (err) => {
   if (err && txHandle.data.value === null) notifyError(err)
 })
@@ -122,8 +125,8 @@ async function submitWithdrawal() {
     withdrawOpen.value = false
     withdrawAmount.value = undefined
     await loadBalance()
-    page.value = 1
-    void txHandle.run()
+    if (page.value === 1) void txHandle.run()
+    else page.value = 1
   }
   catch (e) {
     notifyError(e)
@@ -247,7 +250,7 @@ onMounted(() => {
         <CardTitle>{{ t('rewards.redeemTitle') }}</CardTitle>
       </CardHeader>
       <CardContent>
-        <form class="flex flex-wrap items-end gap-2" novalidate @submit.prevent="submitRedeem">
+        <form autocomplete="off" class="flex flex-wrap items-end gap-2" novalidate @submit.prevent="submitRedeem">
           <div class="flex w-full max-w-sm flex-col gap-2">
             <FieldLabel for="wallet-redeem-code">{{ t('rewards.redeemPlaceholder') }}</FieldLabel>
             <Input
@@ -311,7 +314,7 @@ onMounted(() => {
           />
           <!-- SPECTRUM D7:错误/空双分 —— 「重试」仅在失败态出现 -->
           <Empty
-            v-else-if="txHandle.error.value"
+            v-else-if="txHandle.phase.value === 'error'"
             class="py-10"
           >
             <EmptyHeader>
@@ -340,8 +343,8 @@ onMounted(() => {
               :page="page"
               :page-size="pageSize"
               :total="txTotal"
-              @update:page="(p: number) => { page = p; void txHandle.run() }"
-              @update:page-size="(s: number) => { pageSize = s; page = 1; void txHandle.run() }"
+              @update:page="(p: number) => (page = p)"
+              @update:page-size="(s: number) => (pageSize = s)"
             />
           </template>
           <LoadingOverlay
@@ -361,6 +364,7 @@ onMounted(() => {
           <DialogTitle>{{ t('wallet.withdrawTitle') }}</DialogTitle>
         </DialogHeader>
         <form
+          autocomplete="off"
           novalidate
           class="flex flex-col gap-4"
           @submit.prevent="submitWithdrawal"

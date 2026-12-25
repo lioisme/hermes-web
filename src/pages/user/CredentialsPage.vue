@@ -12,9 +12,12 @@ import { Eye, KeyRound, Plus, SquarePen, Trash2, TriangleAlert } from 'lucide'
 import { MorphIcon } from 'morphicons/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { refDebounced } from '@vueuse/core'
+import { SEARCH_DEBOUNCE_MS } from '@/lib/list'
 import { providerInstancesApi } from '@/api'
 import type { EntityHealthDto, ProviderCredential, ProviderInstanceUserView } from '@/api'
 import { useAsyncData } from '@/composables/useAsyncData'
+import { useListEvents } from '@/composables/useListEvents'
 import { useBatchSelection } from '@/composables/useBatchSelection'
 import { useConfirm } from '@/composables/useConfirm'
 import { t } from '@/locales'
@@ -50,22 +53,27 @@ const instanceFilterOptions = computed(() => [
   ...instances.value.map(i => ({ value: String(i.id), label: providerName(i) })),
 ])
 const credQuery = ref('')
-// WO-123 令⑨:服务端分页(实例筛选随查询下发,筛选变更回页 1;5s 轮询 = 重取当前视图)。
 const ui = useUiStore()
 const credPage = ref(1)
 const credPageSize = computed({ get: () => ui.listPageSize, set: v => { ui.listPageSize = v; credPage.value = 1 } })
 const credTotal = computed(() => credentialsHandle.data.value?.total ?? 0)
+const search = refDebounced(computed(() => credQuery.value.trim()), SEARCH_DEBOUNCE_MS)
+watch([filterInstance, search], () => { credPage.value = 1 }, { flush: 'sync' })
+const listReady = useListEvents('credentials', () => credentialsHandle.run())
 const credentialsHandle = useAsyncData(
-  () => providerInstancesApi.myCredentialsPaged(
-    credPage.value,
-    credPageSize.value,
-    filterInstance.value === '' ? undefined : filterInstance.value,
-    credQuery.value.trim() === '' ? undefined : credQuery.value.trim(),
+  signal => providerInstancesApi.myCredentialsPaged(
+    credPage.value, credPageSize.value, filterInstance.value || undefined, search.value || undefined, signal,
   ),
-  { queryKey: ['radium-user-credentials'], arrayKey: 'provider_credentials', refetchInterval: 30_000 },
+  {
+    immediate: listReady,
+    queryKey: ['radium-user-credentials', filterInstance, search, credPage, credPageSize],
+    arrayKey: 'provider_credentials',
+  },
 )
-watch(filterInstance, () => { credPage.value = 1 })
-watch(credQuery, () => { credPage.value = 1 })
+watch(credentialsHandle.data, (result) => {
+  if (result && !result.provider_credentials.length && credPage.value > 1)
+    credPage.value = Math.max(1, Math.ceil(result.total / credPageSize.value))
+})
 const credentials = computed(() => credentialsHandle.data.value?.provider_credentials ?? [])
 
 // ---- FERMIUM_V1 D6(令⑦):批量管理(可见集 = 过滤后行;批量成功后清空 + 重取) ----
@@ -256,11 +264,12 @@ async function submitRename() {
           @clear="batch.clear()"
         />
         <TablePanelSkeleton
-          v-if="credentialsHandle.phase.value === 'loading'"
+          v-if="credentialsHandle.phase.value === 'loading' || instancesHandle.phase.value === 'loading'"
           bare
           :gap="4"
           :rows="credPageSize"
           :toolbar="false"
+          :columns="10" row-height="two-line" :mobile-fields="5" :pager="false"
         />
         <Empty v-else-if="credentialsHandle.error.value" class="py-10" data-testid="credentials-error">
           <EmptyHeader>
@@ -454,15 +463,11 @@ async function submitRename() {
             </TableRow>
           </TableBody>
         </StackTable>
-        <!-- WO-123 令⑨:分页器(服务端 page/page_size 单源);WO-127 批2 令③:
-             v-model 写回页码载荷(旧式箭头吞载荷 ⇒ 页码恒 1),箭头改方法引用只作重取 -->
         <PagerBar
           v-model:page="credPage"
           v-model:page-size="credPageSize"
           class="mt-4"
           :total="credTotal"
-          @update:page="credentialsHandle.run"
-          @update:page-size="credentialsHandle.run"
         />
       </CardContent>
     </Card>
@@ -473,7 +478,7 @@ async function submitRename() {
         <DialogHeader>
           <DialogTitle>{{ t('common.rename') }}</DialogTitle>
         </DialogHeader>
-        <form @submit.prevent="submitRename">
+        <form autocomplete="off" @submit.prevent="submitRename">
           <Field>
             <FieldLabel for="cred-rename-label">{{ t('provider.label') }}</FieldLabel>
             <Input

@@ -7,7 +7,7 @@
  */
 import { Eye, EyeOff } from 'lucide'
 import { MorphIcon } from 'morphicons/vue'
-import { ref } from 'vue'
+import { computed, type HTMLAttributes } from 'vue'
 import { t } from '@/locales'
 import {
   InputGroup,
@@ -16,16 +16,18 @@ import {
   InputGroupInput,
 } from '@/components/ui/input-group'
 
+defineOptions({ inheritAttrs: false })
+
 const model = defineModel<string | undefined>({ default: undefined })
+const visible = defineModel<boolean | undefined>('visible', { default: undefined })
 
 const props = defineProps<{
-  /** 输入框 id(配合 FieldLabel for=) */
-  id?: string
-  placeholder?: string
-  /** MERIDIAN_V1 D4:缺省 new-password 防浏览器自动填充(登录场景显式传 current-password) */
+  class?: HTMLAttributes['class']
+  disabled?: boolean
+  autofill?: 'auth'
   autocomplete?: string
-  name?: string
-  ariaInvalid?: boolean
+  showLabel?: string
+  toggleTestId?: string
   /** 透传给内部输入框的 class(如 font-mono) */
   inputClass?: string
   /** ZENITH D6:初始态明文展示(缺省 false = 掩码)。**仅用于「编辑已存密文」场景**
@@ -39,8 +41,7 @@ const emit = defineEmits<{
   (e: 'input'): void
 }>()
 
-// ZENITH D6:初始态由 defaultVisible 决定(编辑时不隐藏);眼睛切换保留
-const visible = ref(props.defaultVisible ?? false)
+const shown = computed(() => visible.value ?? props.defaultVisible ?? false)
 
 function onInput(v: string | number) {
   model.value = String(v)
@@ -49,27 +50,28 @@ function onInput(v: string | number) {
 </script>
 
 <template>
-  <InputGroup>
+  <InputGroup :class="props.class">
     <InputGroupInput
-      :id="props.id"
+      v-bind="$attrs"
       :model-value="model ?? ''"
-      :type="visible ? 'text' : 'password'"
-      :name="props.name"
-      :autocomplete="props.autocomplete ?? 'new-password'"
-      :placeholder="props.placeholder"
-      :aria-invalid="props.ariaInvalid"
+      :type="shown ? 'text' : 'password'"
+      :autofill="props.autofill"
+      :autocomplete="props.autocomplete"
+      :disabled="props.disabled"
       :class="props.inputClass"
       @update:model-value="onInput"
     />
     <InputGroupAddon align="inline-end">
       <InputGroupButton
         size="icon-xs"
-        :aria-label="visible ? t('common.hide') : t('common.show')"
-        @click="visible = !visible"
+        :data-testid="props.toggleTestId"
+        :disabled="props.disabled"
+        :aria-label="shown ? t('common.hide') : props.showLabel ?? t('common.show')"
+        @click="visible = !shown"
       >
         <!-- DYSPROSIUM_V1 D1(V14):单实例 prop 驱动变形 —— Eye ⇄ EyeOff 同族经
              morphicons spring 衔接;旧 v-if/v-else 双实例 = 换件而非变形(CopyButton 同范式) -->
-        <MorphIcon :icon="visible ? EyeOff : Eye" reducedMotion="user" />
+        <MorphIcon :icon="shown ? EyeOff : Eye" reducedMotion="user" />
       </InputGroupButton>
     </InputGroupAddon>
   </InputGroup>

@@ -282,6 +282,7 @@ function issueStatusText(row: RewardIssueDto): string {
             :gap="0"
             :rows="ui.listPageSize"
             :toolbar="false"
+            :columns="4"
           />
           <Empty v-else-if="issuesHandle.error.value" class="py-10">
             <EmptyHeader>
@@ -348,6 +349,7 @@ function issueStatusText(row: RewardIssueDto): string {
             :rows="cardPageSize"
             row-height="two-line"
             :toolbar="false"
+            :columns="6"
           />
           <Empty v-else-if="cardsHandle.error.value" class="py-10">
             <EmptyHeader>
@@ -441,7 +443,7 @@ function issueStatusText(row: RewardIssueDto): string {
             v-model="reauthPassword"
             :placeholder="t('settings.currentPassword')"
             :aria-label="t('settings.currentPassword')"
-            autocomplete="current-password"
+            autocomplete="current-password" autofill="auth"
           />
         </div>
         <DialogFooter>

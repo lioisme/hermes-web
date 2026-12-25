@@ -318,11 +318,12 @@ async function runBatchDelete(): Promise<void> {
         </template>
       </FilterBar>
       <TablePanelSkeleton
-        v-if="loading"
+        v-if="loading && !senders.length"
         bare
         :gap="4"
         :rows="senderPageSize"
         :toolbar="false"
+        :columns="6" row-height="two-line" pager-class="mt-4"
       />
       <!-- SPECTRUM D7:空态收编统一 Empty 范式(失败已 toast;此为纯空态) -->
       <Empty
@@ -434,6 +435,7 @@ async function runBatchDelete(): Promise<void> {
             </DialogTitle>
             </DialogHeader>
           <form
+            autocomplete="off"
             novalidate
             class="grid gap-4"
             @submit.prevent="submit"
@@ -519,7 +521,7 @@ async function runBatchDelete(): Promise<void> {
               <PasswordInput
                 id="ms-password"
                 v-model="form.values.password"
-                autocomplete="new-password"
+                autocomplete="off"
                 @input="onPasswordInput"
                 @blur="form.touch('password')"
               />

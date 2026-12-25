@@ -255,6 +255,7 @@ async function removeName(name: string) {
         <!-- 新建组表单(MOLYBDENUM_V1 D8:开合归官方 CollapsibleContent) -->
         <CollapsibleContent>
           <form
+            autocomplete="off"
             novalidate
             class="flex max-w-md items-center gap-2"
             @submit.prevent="createGroup"
@@ -370,6 +371,7 @@ async function removeName(name: string) {
             </div>
 
             <form
+              autocomplete="off"
               v-if="addNameFor === g.id"
               novalidate
               class="flex max-w-md items-center gap-2"

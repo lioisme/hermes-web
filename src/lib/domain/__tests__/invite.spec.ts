@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { INVITE_KEY, INVITE_QUERY_KEY, inviteCodeOf, inviteLinkOf } from '@/lib/domain/invite'
 
 /**
@@ -22,6 +22,16 @@ describe('invite link single source (VELUM_V1 D10 / VANADIUM_V1 D5)', () => {
     expect(INVITE_KEY).toBe('invite')
     expect(INVITE_QUERY_KEY, '历史别名同值(守卫搬运票据仍吃这一名)').toBe(INVITE_KEY)
     expect(inviteLinkOf('X2345678', 'https://h')).toBe('https://h/invite/X2345678')
+  })
+
+  it('子路径只属于控制台邀请链接，不拼到网关路径', () => {
+    vi.stubEnv('BASE_URL', '/console/')
+    try {
+      expect(inviteLinkOf(' X/Y ', 'https://site')).toBe('https://site/console/invite/X%2FY')
+    }
+    finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('reader fails soft on non-string / missing values', () => {

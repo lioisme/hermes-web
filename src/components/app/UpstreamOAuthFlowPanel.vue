@@ -305,7 +305,7 @@ onBeforeUnmount(() => stopListen())
           <PasswordInput
             id="pc-sms-password"
             v-model="smsPassword"
-            autocomplete="current-password"
+            autocomplete="off"
             data-testid="credential-sms-password"
           />
           <FieldDescription>{{ t('provider.smsPasswordReference') }}</FieldDescription>
@@ -319,7 +319,7 @@ onBeforeUnmount(() => stopListen())
           <Input
             id="pc-sms-code"
             v-model="smsCode"
-            autocomplete="one-time-code"
+            autocomplete="off"
             inputmode="numeric"
             data-testid="credential-sms-code"
           />

@@ -53,9 +53,14 @@ const slices = computed(() => {
   <div class="flex min-w-0 flex-col gap-4">
     <div
       v-if="stats.phase.value === 'loading'"
-      class="flex flex-col gap-3"
+      class="flex flex-col gap-4"
+      aria-busy="true"
     >
       <Skeleton class="h-64" />
+      <div class="grid gap-2">
+        <Skeleton v-for="i in 3" :key="i" class="h-5 w-36 max-w-full" />
+      </div>
+      <Skeleton v-if="props.showTotal" class="h-5 w-40 max-w-full" />
     </div>
     <Empty
       v-else-if="stats.error.value"

@@ -167,14 +167,18 @@ describe('providerForm(ACTINIUM D5)', () => {
     expect(update.user_agent).toBe('MyUA/1')
   })
 
-  it('OGANESSON T3.5:凭证调度策略缺省 rotate,水合与更新体往返', () => {
-    const base = formStateFromInstance(INSTANCE)
-    expect(base.credential_policy).toBe('rotate')
-    expect(initialFormState(DRIVER).credential_policy).toBe('rotate')
-    const state = formStateFromInstance({ ...INSTANCE, credential_policy: 'weighted' })
-    expect(state.credential_policy).toBe('weighted')
-    expect(toUpdateBody(state).credential_policy).toBe('weighted')
-    expect('credential_policy' in toCreateBody('opencode', state)).toBe(false)
+  it('凭证调度策略缺省 rotate，新建时也显式提交', () => {
+    expect(formStateFromInstance(INSTANCE).credential_policy).toBe('rotate')
+    expect(toCreateBody(DRIVER.name, initialFormState(DRIVER)).credential_policy).toBe('rotate')
+  })
+
+  it.each(['rotate', 'ordered', 'weighted'] as const)('凭证调度策略 %s 创建、水合和更新一致', (policy) => {
+    const create = toCreateBody(DRIVER.name, { ...initialFormState(DRIVER), credential_policy: policy })
+    expect(create.credential_policy).toBe(policy)
+    expect(create.config).not.toHaveProperty('credential_policy')
+    const state = formStateFromInstance({ ...INSTANCE, credential_policy: create.credential_policy })
+    expect(state.credential_policy).toBe(policy)
+    expect(toUpdateBody(state).credential_policy).toBe(policy)
   })
 
   it('出网代理:输入非空随 config 提交;清除发 null;未触碰不发该键', () => {

@@ -9,9 +9,12 @@
 import { CircleCheck, Eye, Gift, Info, Plus, RotateCcw, SquarePen, Trash2, TriangleAlert } from 'lucide'
 import { MorphIcon } from 'morphicons/vue'
 import { computed, ref, watch } from 'vue'
+import { refDebounced } from '@vueuse/core'
+import { SEARCH_DEBOUNCE_MS } from '@/lib/list'
 import { providerInstancesApi } from '@/api'
 import type { ChannelBalanceDto, ClaimQuotaDto, EntityHealthDto, ProviderCredential, ProviderInstance, ProviderInstancesEnvelope } from '@/api'
 import { useAsyncData } from '@/composables/useAsyncData'
+import { useListEvents } from '@/composables/useListEvents'
 import { useProviderDrivers } from '@/composables/useProviderDrivers'
 import { useUiStore } from '@/stores/ui'
 import { useBatchSelection } from '@/composables/useBatchSelection'
@@ -24,7 +27,6 @@ import { BatchToolbar, CapacityStatus, DriverIcon, DriverWebsiteLink, FilterBar,
 import TablePanelSkeleton from '@/components/app/TablePanelSkeleton.vue'
 import PasswordInput from '@/components/app/PasswordInput.vue'
 import { EMPTY_VALUE, formatEpochSeconds } from '@/lib/format'
-import { PAGE_SIZE_DEFAULT } from '@/lib/list'
 import { credentialAcquisitionLabel, credentialAcquisitionVisual } from '@/lib/domain/credentialAcquisition'
 import { notifyError, notifySuccess } from '@/lib/notify'
 import { mintTracelessAliyunCaptcha } from '@/lib/aliyun-captcha'
@@ -61,7 +63,7 @@ const instancesHandle = useAsyncData(
       .then(i => ({ provider_instances: [i], total: 1 }) satisfies ProviderInstancesEnvelope),
   {
     arrayKey: 'provider_instances',
-    queryKey: ['radium-provider-options'],
+    queryKey: ['radium-provider-options', () => props.instanceId],
     immediate: true,
   },
 )
@@ -83,21 +85,33 @@ const createWebsite = computed(() =>
   instances.value.find(i => i.id === effectiveInstance.value)?.website ?? null,
 )
 
-// WO-123 令⑨:服务端分页(筛选变更回页 1;5s 轮询 = 重取当前视图)。
 const ui = useUiStore()
 const credPage = ref(1)
 const credPageSize = computed({ get: () => ui.listPageSize, set: v => { ui.listPageSize = v; credPage.value = 1 } })
 const credTotal = computed(() => credentialsHandle.data.value?.total ?? 0)
+const submitter = refDebounced(computed(() => filterSubmitter.value.trim()), SEARCH_DEBOUNCE_MS)
+watch([effectiveInstance, submitter], () => { credPage.value = 1 }, { flush: 'sync' })
+const listReady = useListEvents('credentials', () => credentialsHandle.run(), {
+  admin: true,
+  instanceUid: effectiveInstance,
+})
 const credentialsHandle = useAsyncData(
-  () => providerInstancesApi.allCredentialsPaged({
+  signal => providerInstancesApi.allCredentialsPaged({
     instance_uid: effectiveInstance.value ?? undefined,
-    submitter: filterSubmitter.value.trim() || undefined,
+    submitter: submitter.value || undefined,
     page: credPage.value,
     page_size: credPageSize.value,
-  }),
-  { arrayKey: 'provider_credentials', refetchInterval: 30_000 },
+  }, signal),
+  {
+    immediate: listReady,
+    queryKey: ['admin-credentials', effectiveInstance, submitter, credPage, credPageSize],
+    arrayKey: 'provider_credentials',
+  },
 )
-watch([filterInstance, filterSubmitter], () => { credPage.value = 1 })
+watch(credentialsHandle.data, (result) => {
+  if (result && !result.provider_credentials.length && credPage.value > 1)
+    credPage.value = Math.max(1, Math.ceil(result.total / credPageSize.value))
+})
 const credentials = computed<ProviderCredential[]>(() => credentialsHandle.data.value?.provider_credentials ?? [])
 
 // ── UNQUADNILIUM_V1 令④追补:领取额度(前端加载人机验证窗口)────────
@@ -527,7 +541,7 @@ async function runBatch(op: BatchOp) {
 
 <template>
   <Card>
-    <CardContent class="flex flex-col gap-3 pt-6">
+    <CardContent class="relative flex flex-col gap-3 pt-6">
       <!-- UNHEXBIUM W1(令①):筛选行唯一容器 = FilterBar;尺寸一律官方缺省档 -->
       <FilterBar>
         <FilterSelect
@@ -539,7 +553,6 @@ async function runBatch(op: BatchOp) {
           testid="provider-credentials-provider-filter"
           @update:model-value="(v) => {
             filterInstance = v === 'all' ? '' : v
-            credentialsHandle.run()
           }"
         >
           <template #icon="{ option }">
@@ -574,11 +587,12 @@ async function runBatch(op: BatchOp) {
         @clear="batch.clear()"
       />
       <TablePanelSkeleton
-        v-if="!credentialsHandle.loadedOnce.value && credentialsHandle.phase.value === 'loading'"
+        v-if="credentialsHandle.phase.value === 'loading' || instancesHandle.phase.value === 'loading'"
         bare
         :gap="3"
-        :rows="PAGE_SIZE_DEFAULT"
+        :rows="credPageSize"
         :toolbar="false"
+        :columns="instanceId == null ? 11 : 10" :mobile-fields="instanceId == null ? 7 : 6" row-height="two-line" :pager="false"
       />
       <Empty v-else-if="credentialsHandle.phase.value === 'error'">
         <EmptyHeader>
@@ -774,17 +788,13 @@ async function runBatch(op: BatchOp) {
           </TableRow>
         </TableBody>
       </StackTable>
-      <!-- WO-123 令⑨:分页器(服务端 page/page_size 单源);WO-127 批2 令③:
-           v-model 写回页码载荷(旧式箭头吞载荷 ⇒ 页码恒 1),箭头改方法引用只作重取 -->
       <PagerBar
         v-model:page="credPage"
         v-model:page-size="credPageSize"
         class="mt-4"
         :total="credTotal"
-        @update:page="credentialsHandle.run"
-        @update:page-size="credentialsHandle.run"
       />
-      <LoadingOverlay :active="credentialsHandle.loadedOnce.value && credentialsHandle.phase.value === 'loading'" />
+      <LoadingOverlay :active="credentialsHandle.loadedOnce.value && credentialsHandle.loading.value" />
     </CardContent>
 
     <!-- WO-120 令①:查看详情 = 元数据弹层（不解密；明文出口恒为「查看凭证」reveal） -->
@@ -856,7 +866,7 @@ async function runBatch(op: BatchOp) {
         <DialogHeader>
           <DialogTitle>{{ t('provider.editCredentialTitle') }}</DialogTitle>
         </DialogHeader>
-        <form @submit.prevent="submitEdit">
+        <form autocomplete="off" @submit.prevent="submitEdit">
           <FieldGroup>
             <Field>
               <FieldLabel for="cred-edit-label">{{ t('provider.label') }}</FieldLabel>
@@ -898,7 +908,7 @@ async function runBatch(op: BatchOp) {
               <PasswordInput
                 id="cred-edit-secret"
                 v-model="editForm.secret"
-                autocomplete="new-password"
+                autocomplete="off"
                 data-testid="cred-edit-secret"
               />
               <p class="text-xs text-muted-foreground">{{ t('provider.rotateWarn') }}</p>
@@ -918,7 +928,7 @@ async function runBatch(op: BatchOp) {
         <DialogHeader>
           <DialogTitle>{{ t('provider.addCredential') }}</DialogTitle>
         </DialogHeader>
-        <form @submit.prevent="submitCreate">
+        <form autocomplete="off" @submit.prevent="submitCreate">
           <FieldGroup>
             <Alert v-if="createNoMethod" variant="destructive" data-testid="provider-credential-method-missing">
               <AlertDescription>
@@ -969,11 +979,11 @@ async function runBatch(op: BatchOp) {
             <template v-if="createKind === 'account_password'">
               <Field>
                 <FieldLabel for="cred-create-account" required>{{ t('provider.credentialAccount') }}</FieldLabel>
-                <Input id="cred-create-account" v-model="createForm.account_key" autocomplete="username" required />
+                <Input id="cred-create-account" v-model="createForm.account_key" autocomplete="off" required />
               </Field>
               <Field>
                 <FieldLabel for="cred-create-key" required>{{ t('provider.credentialPassword') }}</FieldLabel>
-                <PasswordInput id="cred-create-key" v-model="createForm.api_key" autocomplete="current-password" required />
+                <PasswordInput id="cred-create-key" v-model="createForm.api_key" autocomplete="off" required />
               </Field>
             </template>
             <Field v-else-if="createKind === 'cookie'">
@@ -985,7 +995,7 @@ async function runBatch(op: BatchOp) {
               <FieldLabel for="cred-create-key" required>
                 {{ credentialAcquisitionLabel(createKind || 'api_key') }}
               </FieldLabel>
-              <PasswordInput id="cred-create-key" v-model="createForm.api_key" autocomplete="new-password" required />
+              <PasswordInput id="cred-create-key" v-model="createForm.api_key" autocomplete="off" required />
             </Field>
             </template>
           </FieldGroup>

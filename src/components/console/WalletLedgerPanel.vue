@@ -7,26 +7,21 @@
  * 独立业务件 = 组件工厂契约（页面经 `@/lib/components` 消费）；表体上收
  * `WalletTransactionsTable` 统一件；本件只承载筛选 + 分页 + 空态。
  */
-import { computed, onMounted, ref, watch } from 'vue'
-import { useTimeoutFn } from '@vueuse/core'
+import { computed, ref, watch } from 'vue'
+import { refDebounced } from '@vueuse/core'
 import { paymentAdminApi } from '@/api'
-import type { AdminWalletTransaction } from '@/api'
 import { SEARCH_DEBOUNCE_MS } from '@/lib/list'
-import { notifyError } from '@/lib/notify'
+import { useAsyncData } from '@/composables/useAsyncData'
+import { useListEvents } from '@/composables/useListEvents'
 import { useUiStore } from '@/stores/ui'
 import { t } from '@/locales'
 import { WALLET_KINDS } from '@/lib/domain/walletKind'
 import { FilterBar, FilterSelect, LoadingOverlay, PagerBar, SearchInput, WalletTransactionsTable } from '@/lib/components'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { Skeleton } from '@/components/ui/skeleton'
+import TablePanelSkeleton from '@/components/app/TablePanelSkeleton.vue'
 
 const ui = useUiStore()
-const loading = ref(false)
-const loadedOnce = ref(false)
-const error = ref(false)
-const rows = ref<AdminWalletTransaction[]>([])
-const total = ref(0)
 const page = ref(1)
 const pageSize = computed({ get: () => ui.listPageSize, set: v => { ui.listPageSize = v; page.value = 1 } })
 const kind = ref('')
@@ -38,41 +33,22 @@ const kindFilterOptions = computed(() => [
   ...LEDGER_KINDS.map(k => ({ value: k.value, label: t(k.labelKey) })),
 ])
 
-async function load() {
-    loading.value = true
-    error.value = false
-    try {
-    const res = await paymentAdminApi.allWalletTransactions({
-      page: page.value,
-      pageSize: pageSize.value,
-      kind: kind.value || undefined,
-      q: query.value.trim() || undefined,
-    })
-    rows.value = res.transactions
-    total.value = res.total
-  }
-  catch (e) {
-    error.value = true
-    notifyError(e)
-  }
-  finally {
-    loading.value = false
-    loadedOnce.value = true
-  }
-}
-
-function onSearch() {
-  page.value = 1
-  void load()
-}
-
-// 搜索防抖(UNHEXBIUM W1:SearchInput 是逐键 v-model,与旧 `@change` 一次性触发等价化)
-const searchDebounce = useTimeoutFn(onSearch, SEARCH_DEBOUNCE_MS)
-watch(query, () => searchDebounce.start())
-
-// 筛选/翻页即查;首挂由 onMounted 承担(Tab 懒挂载 = 首次进入才拉数据)。
-watch([page, pageSize, kind], () => void load())
-onMounted(load)
+const search = refDebounced(computed(() => query.value.trim()), SEARCH_DEBOUNCE_MS)
+watch([kind, search], () => { page.value = 1 }, { flush: 'sync' })
+const listReady = useListEvents('wallet', () => ledger.run(), { admin: true })
+const ledger = useAsyncData(signal => paymentAdminApi.allWalletTransactions({
+  page: page.value,
+  pageSize: pageSize.value,
+  kind: kind.value || undefined,
+  q: search.value || undefined,
+}, signal), {
+  immediate: listReady,
+  queryKey: ['admin-wallet-ledger', kind, search, page, pageSize],
+  arrayKey: 'transactions',
+})
+const rows = computed(() => ledger.data.value?.transactions ?? [])
+const total = computed(() => ledger.data.value?.total ?? 0)
+const { loadedOnce, phase } = ledger
 </script>
 
 <template>
@@ -100,23 +76,21 @@ onMounted(load)
           width="w-full sm:w-48"
         />
       </FilterBar>
-      <LoadingOverlay :active="loadedOnce && loading" />
-      <div v-if="!loadedOnce" class="flex flex-col gap-2">
-        <Skeleton v-for="i in 6" :key="i" class="h-10" />
-      </div>
-      <Empty v-else-if="error">
+      <LoadingOverlay :active="phase === 'loading' && loadedOnce" />
+      <TablePanelSkeleton v-if="phase === 'loading'" bare :gap="0" :rows="pageSize" :columns="6" :toolbar="false" />
+      <Empty v-else-if="phase === 'error'">
         <EmptyHeader>
           <EmptyTitle>{{ t('common.loadingError') }}</EmptyTitle>
         </EmptyHeader>
       </Empty>
-      <Empty v-else-if="rows.length === 0">
+      <Empty v-else-if="phase === 'empty'">
         <EmptyHeader>
           <EmptyTitle>{{ t('platformAccount.emptyLedger') }}</EmptyTitle>
         </EmptyHeader>
       </Empty>
       <WalletTransactionsTable v-else :rows="rows" show-user caption="platform-wallet-ledger" />
       <PagerBar
-        v-if="loadedOnce"
+        v-if="phase !== 'loading'"
         class="mt-4"
         :page="page"
         :page-size="pageSize"

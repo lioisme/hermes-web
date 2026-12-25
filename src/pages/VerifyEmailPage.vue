@@ -118,7 +118,7 @@ async function resend() {
                 id="verify-identifier"
                 v-model="form.values.username_or_email"
                 name="username_or_email"
-                autocomplete="username"
+                autocomplete="username" autofill="auth"
                 :aria-invalid="!!form.errors.username_or_email"
                 @input="form.change('username_or_email')"
                 @blur="form.touch('username_or_email')"
@@ -129,6 +129,7 @@ async function resend() {
             <Field :data-invalid="!!form.errors.code">
               <FieldLabel for="verify-code">{{ t('authVerify.code') }}</FieldLabel>
               <InputOTP
+                autofill="auth"
                 id="verify-code"
                 v-model="form.values.code"
                 :maxlength="config.verification.codeLength"

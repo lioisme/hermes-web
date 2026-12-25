@@ -110,6 +110,8 @@ describe('copyText:明文 HTTP(非安全上下文)兜底', () => {
     doc.execCommand = vi.fn(() => {
       const ta = document.activeElement as HTMLTextAreaElement | null
       expect(ta?.tagName).toBe('TEXTAREA')
+      expect(ta?.getAttribute('autocomplete')).toBe('off')
+      expect(ta?.getAttribute('data-1p-ignore')).toBe('true')
       mountHost = ta?.parentElement ?? null
       return true
     })

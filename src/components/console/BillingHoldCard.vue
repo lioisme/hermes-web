@@ -93,6 +93,7 @@ function ttlBounds(): { min?: number, max?: number } {
         class="h-20"
       />
       <form
+        autocomplete="off"
         v-else
         novalidate
         @submit.prevent="save"

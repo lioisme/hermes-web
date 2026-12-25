@@ -1,29 +1,23 @@
 <script setup lang="ts">
-/**
- * 表格面板骨架（统一轮廓）：Card 外壳 + 工具条 + 表头 + N 行 + 分页条。
- *
- * 与真实面板同构：`CardContent` 纵向节奏（gap 0/3/4）、`TableHead h-10`、
- * `TableCell p-2`（单行 36px，双行 48px）、`PagerBar mt-4`。行体用 `divide-y`
- * 对齐真实表格的 `border-b`，不再用行间 gap 拼第二套节奏。
- *
- * `bare` 供「页面已自有 Card/CardHeader，只缺表体」的场景使用；bare 同样吃
- * `gap`，不再硬编码 `gap-2`。
- */
 import { PAGE_SIZE_DEFAULT } from '@/lib/list'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import FilterBar from './FilterBar.vue'
+import MobileCardList from './MobileCardList.vue'
 
 withDefaults(defineProps<{
   rows?: number
   header?: boolean
   toolbar?: boolean
   pager?: boolean
-  /** 只渲染面板内容（不套 Card/表头），用于已自有 Card 的页面 */
+  pagerClass?: string
   bare?: boolean
-  /** 真实 CardContent 的纵向节奏：无 / 3 / 4（默认 3） */
   gap?: 0 | 3 | 4
-  /** 行高档：单行 36px（默认）或双行 48px */
-  rowHeight?: 'compact' | 'two-line'
+  rowHeight?: 'compact' | 'two-line' | 'stacked'
+  /** 自带移动模板的表使用 MobileCardList，其余表沿用 StackTable 分卡布局。 */
+  mobileFields?: number
+  mobileActions?: boolean
+  columns?: number
 }>(), {
   rows: PAGE_SIZE_DEFAULT,
   header: false,
@@ -32,58 +26,76 @@ withDefaults(defineProps<{
   bare: false,
   gap: 3,
   rowHeight: 'compact',
+  mobileFields: 0,
+  mobileActions: true,
+  columns: 5,
 })
-
-const gapClass = (gap: 0 | 3 | 4) => (gap === 0 ? 'gap-0' : gap === 4 ? 'gap-4' : 'gap-3')
-const rowClass = (rowHeight: 'compact' | 'two-line') =>
-  rowHeight === 'two-line' ? 'h-12' : 'h-9'
 </script>
 
 <template>
-  <Card v-if="!bare" data-testid="table-panel-skeleton">
-    <CardHeader v-if="header" class="gap-2 pb-4">
-      <Skeleton class="h-5 w-48" />
-      <Skeleton class="h-4 w-72 max-w-full" />
-    </CardHeader>
-    <CardContent :class="['flex flex-col', gapClass(gap)]">
-      <template v-if="toolbar">
-        <div class="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <Skeleton class="h-9 w-full sm:w-56" />
-          <Skeleton class="h-9 w-full sm:w-32" />
-          <Skeleton class="h-9 w-full sm:ml-auto sm:w-28" />
-        </div>
-      </template>
-      <Skeleton class="h-10 w-full" />
-      <div class="divide-y overflow-hidden rounded-md border">
-        <Skeleton
-          v-for="i in rows"
-          :key="i"
-          :class="['w-full rounded-none', rowClass(rowHeight)]"
-        />
-      </div>
-      <Skeleton v-if="pager" class="mt-4 h-8 w-full" />
-    </CardContent>
-  </Card>
-  <div
-    v-else
-    :class="['flex flex-col', gapClass(gap)]"
+  <component
+    :is="bare ? 'div' : Card"
     data-testid="table-panel-skeleton"
+    aria-busy="true"
+    :class="bare && ['flex flex-col', gap === 4 ? 'gap-4' : gap === 3 ? 'gap-3' : 'gap-0']"
   >
-    <template v-if="toolbar">
-      <div class="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+    <CardHeader v-if="header && !bare">
+      <Skeleton class="h-6 w-48 max-w-full" />
+    </CardHeader>
+    <component
+      :is="bare ? 'div' : CardContent"
+      :class="bare ? 'contents' : ['flex flex-col', gap === 4 ? 'gap-4' : gap === 3 ? 'gap-3' : 'gap-0']"
+    >
+      <FilterBar v-if="toolbar">
         <Skeleton class="h-9 w-full sm:w-56" />
-        <Skeleton class="h-9 w-full sm:w-32" />
-        <Skeleton class="h-9 w-full sm:ml-auto sm:w-28" />
+        <template #actions>
+          <Skeleton class="h-9 w-full sm:w-28 pointer-coarse:min-h-11" />
+        </template>
+      </FilterBar>
+      <!-- 表头紧贴首行，容器宽度（而非视口）决定是否折卡。 -->
+      <div class="@container min-w-0">
+        <div class="hidden @min-stack:block">
+          <div class="flex h-10 items-center gap-4 border-b px-2" data-skeleton-head>
+            <Skeleton v-for="i in columns" :key="i" class="h-4 min-w-0 flex-1" />
+          </div>
+          <div class="divide-y" data-skeleton-rows>
+            <div
+              v-for="i in rows"
+              :key="i"
+              class="flex items-center gap-4 rounded-none px-2"
+              :class="rowHeight === 'compact' ? 'h-9' : rowHeight === 'stacked' ? 'h-14 pointer-coarse:min-h-15' : 'h-12 pointer-coarse:min-h-15'"
+            >
+              <Skeleton v-for="j in columns" :key="j" class="min-w-0 flex-1" :class="j === 1 && rowHeight !== 'compact' ? 'h-8' : 'h-4'" />
+            </div>
+          </div>
+        </div>
+        <div class="@min-stack:hidden">
+          <MobileCardList
+            v-if="mobileFields"
+            :rows="[]"
+            loading
+            :skeleton-count="rows"
+            :skeleton-fields="mobileFields"
+            :skeleton-actions="mobileActions"
+          />
+          <div v-else data-skeleton-stack>
+            <div v-for="i in rows" :key="i" class="mb-3 grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border p-3.5">
+              <div class="col-span-2 mb-3 flex items-center justify-between gap-2">
+                <Skeleton class="h-5 w-32 max-w-full" />
+                <Skeleton v-if="rowHeight !== 'compact'" class="size-8 shrink-0 pointer-coarse:size-11" />
+              </div>
+              <div v-for="j in columns - (rowHeight === 'compact' ? 1 : 2)" :key="j" class="grid gap-0.5">
+                <Skeleton class="h-3.5 w-1/2" />
+                <Skeleton class="h-5" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </template>
-    <Skeleton class="h-10 w-full" />
-    <div class="divide-y overflow-hidden rounded-md border">
-      <Skeleton
-        v-for="i in rows"
-        :key="i"
-        :class="['w-full rounded-none', rowClass(rowHeight)]"
-      />
-    </div>
-    <Skeleton v-if="pager" class="mt-4 h-8 w-full" />
-  </div>
+      <div v-if="pager" class="flex h-8 items-center justify-between gap-4" :class="pagerClass ?? 'mt-4'" data-skeleton-pager>
+        <Skeleton class="h-5 w-20" />
+        <Skeleton class="h-8 w-24 sm:w-28" />
+      </div>
+    </component>
+  </component>
 </template>

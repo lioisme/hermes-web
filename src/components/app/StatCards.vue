@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import {
   Card,
   CardDescription,
@@ -18,7 +19,7 @@ export interface StatItem {
   hint?: string | string[]
 }
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   items: StatItem[]
   /** 首载骨架:与真实卡同网格、同卡壳、同标题/值行高。 */
   loading?: boolean
@@ -31,6 +32,10 @@ withDefaults(defineProps<{
   skeletonCount: undefined,
   columns: 5,
 })
+
+const cards = computed(() => props.loading
+  ? Array.from({ length: props.skeletonCount ?? (props.items.length || 5) }, (_, i) => props.items[i])
+  : props.items)
 </script>
 
 <template>
@@ -39,37 +44,26 @@ withDefaults(defineProps<{
     class="grid grid-cols-2 gap-4 *:data-[slot=card]:shadow-xs @xl/main:grid-cols-2"
     :class="columns === 3 ? '@5xl/main:grid-cols-3' : '@5xl/main:grid-cols-5'"
   >
-    <template v-if="loading">
-      <Card
-        v-for="i in (skeletonCount ?? (items.length || 5))"
-        :key="`skeleton-${i}`"
-        class="@container/card"
-        data-testid="stat-card-skeleton"
-      >
-        <CardHeader>
-          <Skeleton class="h-5 w-24" />
-          <Skeleton class="h-8 w-20 @[250px]/card:h-9" />
-        </CardHeader>
-      </Card>
-    </template>
-    <template v-else>
-      <Card v-for="item in items" :key="item.label" class="@container/card">
-        <CardHeader>
-          <CardDescription class="flex items-center gap-1">
+    <Card
+      v-for="(item, i) in cards"
+      :key="item?.label ?? i"
+      class="@container/card"
+      :data-testid="loading ? 'stat-card-skeleton' : undefined"
+      :aria-busy="loading"
+    >
+      <CardHeader>
+        <CardDescription class="flex items-center gap-1">
+          <template v-if="item?.label">
             {{ item.label }}
-            <!-- UNQUADUNIUM_V1 令②③:口径提示统一 HintIcon(可聚焦、无按钮选中框、
-                 明暗自适应;密度与旧 StatCards 形态一致)。 -->
-            <HintIcon
-              v-if="item.hint"
-              :label="item.hint"
-              test-id="stat-hint"
-            />
-          </CardDescription>
-          <CardTitle class="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            {{ item.value }}
-          </CardTitle>
-        </CardHeader>
-      </Card>
-    </template>
+            <HintIcon v-if="item.hint" :label="item.hint" test-id="stat-hint" />
+          </template>
+          <Skeleton v-else-if="loading" class="h-5 w-24 max-w-full" />
+        </CardDescription>
+        <CardTitle class="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+          <Skeleton v-if="loading" class="h-lh w-20 max-w-full" />
+          <template v-else>{{ item?.value }}</template>
+        </CardTitle>
+      </CardHeader>
+    </Card>
   </div>
 </template>

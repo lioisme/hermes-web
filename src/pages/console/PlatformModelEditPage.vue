@@ -254,6 +254,7 @@ async function submit() {
     <Card v-else>
       <CardContent class="pt-6">
         <form
+          autocomplete="off"
           novalidate
           class="flex flex-col gap-6"
           @submit.prevent="submit"

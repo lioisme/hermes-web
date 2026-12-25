@@ -265,6 +265,7 @@ async function runBatchDelete(): Promise<void> {
           :gap="0"
           :rows="annPageSize"
           :toolbar="false"
+          :columns="7" row-height="two-line"
         />
         <Empty v-else-if="rows.length === 0" class="py-10">
           <EmptyHeader>

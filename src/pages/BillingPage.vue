@@ -22,6 +22,7 @@ import { notifyError } from '@/lib/notify'
 import { gatewayApi } from '@/api'
 import type { CallLogDto, UsageDirection } from '@/api'
 import { useAsyncData } from '@/composables/useAsyncData'
+import { useListEvents } from '@/composables/useListEvents'
 import { t } from '@/locales'
 import { defaultRangeYmd, formatDateTime, formatLatency, EMPTY_VALUE } from '@/lib/format'
 import { TOKEN_SERIES } from '@/lib/domain/trend'
@@ -114,6 +115,7 @@ const modelFilterOptions = computed(() => [
 // TERBIUM_V1 D1(令③):个人账单只标注 Key(用户面 `/api/v1/usage/logs` 白名单不含
 // `username`,本人语义由 Key 承载)⇒ 会话 displayName 引用整链退役。
 
+const listReady = useListEvents('calls', () => logsHandle.run())
 const logsHandle = useAsyncData(async (signal) => {
   const w = resolvedWindow.value
   if (!w) return { items: [], total: 0, page: page.value, pageSize: pageSize.value }
@@ -127,7 +129,11 @@ const logsHandle = useAsyncData(async (signal) => {
     },
     signal,
   )
-}, { arrayKey: 'items', refetchInterval: 30_000 })
+}, {
+  immediate: listReady,
+  queryKey: ['billing-logs', resolvedWindow, modelFilter, direction, page, pageSize],
+  arrayKey: 'items',
+})
 
 // SEABORGIUM_V1 D8:两向 KPI(消费/生产)已随令⑧移除,账单页仅留表格列表;
 // 方向筛选(全部/消费/生产)保留为表列控件,只影响明细行取数。
@@ -142,10 +148,9 @@ function openDetail(log: CallLogDto): void {
 // 区间/筛选变化回到第 1 页并重取(方向筛选只影响明细)
 watch([range, customFrom, customTo, modelFilter, direction], () => {
   page.value = 1
-  void logsHandle.run()
-})
+}, { flush: 'sync' })
 
-// T5 静默刷新(2026-12-14 令⑤):首载失败走门面统一吐司;轮询失败(已有缓存)
+// T5 静默刷新(2026-12-14 令⑤):首载失败走门面统一吐司;后台重取失败(已有缓存)
 // 静默保留旧数据,不再页级二次弹跳。phase 已在门面包 ready,页面只需渲染。
 watch(() => logsHandle.error.value, (err) => {
   if (err && logsHandle.data.value === null) notifyError(err)
@@ -226,8 +231,8 @@ function statusOf(log: CallLogDto) {
             :page="page"
             :page-size="pageSize"
             :total="total"
-            @update:page="(p: number) => { page = p; void logsHandle.run() }"
-            @update:page-size="(s: number) => { pageSize = s; page = 1; void logsHandle.run() }"
+            @update:page="(p: number) => (page = p)"
+            @update:page-size="(s: number) => (pageSize = s)"
           />
         </div>
       </CardContent>

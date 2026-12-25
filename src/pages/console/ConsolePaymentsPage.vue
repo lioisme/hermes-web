@@ -626,6 +626,7 @@ function withdrawalStatusLabel(status: AdminWithdrawalDto['status']): string {
             :rows="pageSize"
             row-height="two-line"
             :toolbar="false"
+            :columns="6"
           />
           <Empty
             v-else-if="ordersHandle.phase.value === 'error'"
@@ -775,6 +776,7 @@ function withdrawalStatusLabel(status: AdminWithdrawalDto['status']): string {
             :rows="pageSize"
             row-height="two-line"
             :toolbar="false"
+            :columns="7"
           />
           <Empty
             v-else-if="wdHandle.phase.value === 'error'"
@@ -920,8 +922,8 @@ function withdrawalStatusLabel(status: AdminWithdrawalDto['status']): string {
             bare
             :gap="0"
             :rows="pageSize"
-            row-height="two-line"
             :toolbar="false"
+            :columns="4"
           />
           <Empty
             v-else-if="attemptsHandle.phase.value === 'error'"
@@ -1018,6 +1020,7 @@ function withdrawalStatusLabel(status: AdminWithdrawalDto['status']): string {
         <!-- CHROMIUM_V1 D1/V-001:手搓行容器 + 裸标签退役,改官方 Field 族;
              表单体收进 <form> + type=submit ⇒ Enter 提交与提交态(Spinner)同一处管。 -->
         <form
+          autocomplete="off"
           id="payment-provider-form"
           novalidate
           class="flex flex-col gap-4"
@@ -1098,7 +1101,7 @@ function withdrawalStatusLabel(status: AdminWithdrawalDto['status']): string {
             <PasswordInput
               id="payment-secret"
               v-model="form.secret"
-              autocomplete="new-password"
+              autocomplete="off"
               :placeholder="editId !== null ? t('payment.secretKeep') : undefined"
               @input="onSecretInput"
             />
@@ -1250,6 +1253,7 @@ function withdrawalStatusLabel(status: AdminWithdrawalDto['status']): string {
           </DialogDescription>
         </DialogHeader>
         <form
+          autocomplete="off"
           novalidate
           class="flex flex-col gap-4"
           @submit.prevent="submitPayout"
@@ -1297,6 +1301,7 @@ function withdrawalStatusLabel(status: AdminWithdrawalDto['status']): string {
           </DialogDescription>
         </DialogHeader>
         <form
+          autocomplete="off"
           novalidate
           class="flex flex-col gap-4"
           @submit.prevent="submitReject"

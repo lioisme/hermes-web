@@ -34,6 +34,7 @@ import { computed } from 'vue'
 import { formatDateTime } from '@/lib/format'
 import { EMPTY_VALUE } from '@/lib/format'
 import { COL } from '@/lib/columns'
+import { PAGE_SIZE_DEFAULT } from '@/lib/list'
 import { httpStatusBadge, inflightDotClass } from '@/lib/status'
 import { Badge } from '@/components/ui/badge'
 import { t, type MessageKey } from '@/locales'
@@ -65,6 +66,7 @@ import {
 
 const props = withDefaults(defineProps<{
   logs: CallLogDto[]
+  pageSize?: number
   loading?: boolean
   loadedOnce?: boolean
   error?: boolean
@@ -73,6 +75,7 @@ const props = withDefaults(defineProps<{
   /** 空态词面键(管理面保留 adminUsage.empty 词面;缺省 = 用户面 logs.empty) */
   emptyKey?: MessageKey
 }>(), {
+  pageSize: PAGE_SIZE_DEFAULT,
   loading: false,
   loadedOnce: false,
   error: false,
@@ -138,9 +141,10 @@ const rows = computed(() => props.logs.map(log => ({ key: `l:${log.id}`, log }))
       v-else-if="props.loading && !props.loadedOnce"
       bare
       :gap="0"
-      :rows="6"
+      :rows="pageSize"
       :toolbar="false"
       :pager="false"
+      :columns="11" row-height="stacked" :mobile-fields="9" :mobile-actions="false"
     />
     <Empty
       v-else-if="!loading && props.logs.length === 0"
@@ -158,7 +162,7 @@ const rows = computed(() => props.logs.map(log => ({ key: `l:${log.id}`, log }))
         wide-scroll
       >
       <template #mobile>
-        <MobileCardList :rows="rows" :loading="props.loading && !props.loadedOnce" :empty-title="t(props.emptyKey)">
+        <MobileCardList :rows="rows" :empty-title="t(props.emptyKey)">
           <MobileCard
             v-for="row in rows"
             :key="row.key"

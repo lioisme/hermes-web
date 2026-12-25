@@ -257,7 +257,7 @@ async function onOAuthCreated(): Promise<void> {
               :active="true"
               @created="onOAuthCreated"
             />
-            <form v-if="pasteKinds.length > 0" class="mt-4" @submit.prevent="submitPaste">
+            <form autocomplete="off" v-if="pasteKinds.length > 0" class="mt-4" @submit.prevent="submitPaste">
               <FieldGroup>
                 <Field v-if="pasteKinds.length > 1">
                   <FieldLabel for="pc-kind">{{ t('provider.submissionType') }}</FieldLabel>
@@ -278,11 +278,11 @@ async function onOAuthCreated(): Promise<void> {
                 <template v-if="selectedPasteKind === 'account_password'">
                   <Field>
                     <FieldLabel for="pc-account" required>{{ t('provider.credentialAccount') }}</FieldLabel>
-                    <Input id="pc-account" v-model="form.account_key" autocomplete="username" />
+                    <Input id="pc-account" v-model="form.account_key" autocomplete="off" />
                   </Field>
                   <Field>
                     <FieldLabel for="pc-key" required>{{ t('provider.credentialPassword') }}</FieldLabel>
-                    <PasswordInput id="pc-key" v-model="form.api_key" autocomplete="current-password" />
+                    <PasswordInput id="pc-key" v-model="form.api_key" autocomplete="off" />
                   </Field>
                 </template>
                 <Field v-else-if="selectedPasteKind === 'cookie'">

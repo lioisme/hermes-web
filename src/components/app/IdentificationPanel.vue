@@ -337,6 +337,7 @@ async function submitForm(): Promise<void> {
             :gap="4"
             :rows="itemPageSize"
             :toolbar="false"
+            :columns="8" row-height="two-line" :pager="false"
           />
           <Empty v-else-if="listHandle.error.value" class="py-10">
             <EmptyHeader>
@@ -488,7 +489,7 @@ async function submitForm(): Promise<void> {
             {{ editing ? t(props.adapter.labels.editTitle) : t(props.adapter.labels.createTitle) }}
           </DialogTitle>
         </DialogHeader>
-        <form novalidate class="flex flex-col gap-4" @submit.prevent="submitForm">
+        <form autocomplete="off" novalidate class="flex flex-col gap-4" @submit.prevent="submitForm">
           <div v-if="editing === null" class="flex flex-col gap-1.5">
             <FieldLabel for="ident-name">{{ t('clientWhitelist.fieldName') }}</FieldLabel>
             <Input

@@ -100,6 +100,7 @@ async function create(): Promise<void> {
       </CardHeader>
       <CardContent>
         <form
+          autocomplete="off"
           class="grid gap-4"
           novalidate
           @submit.prevent="create"
@@ -208,7 +209,7 @@ async function create(): Promise<void> {
               <PasswordInput
                 id="oauth-new-client_secret"
                 v-model="form.client_secret"
-                autocomplete="new-password"
+                autocomplete="off"
               />
             </Field>
           </div>

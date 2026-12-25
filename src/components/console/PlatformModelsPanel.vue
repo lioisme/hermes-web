@@ -285,6 +285,7 @@ function openTags(): void {
           :gap="4"
           :rows="pageSize"
           :toolbar="false"
+          :columns="9" row-height="two-line" :mobile-fields="5"
         />
         <Empty
           v-if="listHandle.phase.value === 'error'"

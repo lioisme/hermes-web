@@ -952,6 +952,7 @@ const codeBatchAction = (op: 'enable' | 'disable' | 'delete') =>
               :gap="4"
               :rows="ui.listPageSize"
               :toolbar="false"
+              :columns="6" row-height="stacked" pager-class="mt-4"
             />
             <Empty v-else-if="giftsHandle.error.value" class="py-10">
               <EmptyHeader>
@@ -1069,8 +1070,9 @@ const codeBatchAction = (op: 'enable' | 'disable' | 'delete') =>
               v-if="tasksHandle.phase.value === 'loading'"
               bare
               :gap="4"
-              :rows="ui.listPageSize"
+              :rows="taskSize"
               :toolbar="false"
+              :columns="6" row-height="two-line" pager-class="mt-4"
             />
             <Empty v-else-if="tasksHandle.error.value" class="py-10">
               <EmptyHeader>
@@ -1190,6 +1192,7 @@ const codeBatchAction = (op: 'enable' | 'disable' | 'delete') =>
               :gap="4"
               :rows="ui.listPageSize"
               :toolbar="false"
+              :columns="9" row-height="stacked" pager-class="mt-4"
             />
             <Empty v-else-if="activitiesHandle.error.value" class="py-10">
               <EmptyHeader>
@@ -1332,6 +1335,7 @@ const codeBatchAction = (op: 'enable' | 'disable' | 'delete') =>
               :gap="4"
               :rows="ui.listPageSize"
               :toolbar="false"
+              :columns="7" row-height="two-line" pager-class="mt-4"
             />
             <Empty v-else-if="codeBatchesHandle.error.value" class="py-10">
               <EmptyHeader>
@@ -1666,7 +1670,7 @@ const codeBatchAction = (op: 'enable' | 'disable' | 'delete') =>
         <DialogHeader>
           <DialogTitle>{{ t('marketing.codeItemsTitle') }} · {{ codeItemsBatch?.title || codeItemsBatch?.batch_uid }}</DialogTitle>
         </DialogHeader>
-        <TablePanelSkeleton v-if="codeItemsLoading" bare :gap="0" :rows="ui.listPageSize" :toolbar="false" />
+        <TablePanelSkeleton v-if="codeItemsLoading" bare :gap="0" :rows="20" :toolbar="false" row-height="two-line" pager-class="mt-4" />
         <template v-else-if="codeItems.length">
           <StackTable :caption="t('marketing.codeItemsTitle')">
             <TableHeader>
@@ -1720,7 +1724,7 @@ const codeBatchAction = (op: 'enable' | 'disable' | 'delete') =>
         <DialogHeader>
           <DialogTitle>{{ t('marketing.claimsTitle') }} · {{ claimsItem?.code_hint }}</DialogTitle>
         </DialogHeader>
-        <TablePanelSkeleton v-if="claimsLoading" bare :gap="0" :rows="ui.listPageSize" :toolbar="false" />
+        <TablePanelSkeleton v-if="claimsLoading" bare :gap="0" :rows="ui.listPageSize" :toolbar="false" :columns="2" pager-class="mt-4" />
         <template v-else-if="claims.length">
           <StackTable :caption="t('marketing.claimsTitle')">
             <TableHeader>

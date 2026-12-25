@@ -7,11 +7,15 @@
  * 本件收口 = 官方 `Input` + `MorphIcon(Search)` 固定 `pl-8`、缺省宽 `w-full sm:w-64`;
  * 宽度只经 `width` prop 表达(禁调用点再拼尺寸类)。
  */
+import type { HTMLAttributes } from 'vue'
 import { MorphIcon } from 'morphicons/vue'
 import { Search } from 'lucide'
 import { Input } from '@/components/ui/input'
 
+defineOptions({ inheritAttrs: false })
+
 const props = withDefaults(defineProps<{
+  class?: HTMLAttributes['class']
   modelValue: string
   placeholder: string
   testid?: string
@@ -33,7 +37,7 @@ function onInput(v: string | number) {
 </script>
 
 <template>
-  <div class="relative" :class="props.width">
+  <div class="relative" :class="[props.width, props.class]">
     <MorphIcon
       :icon="Search"
       reducedMotion="user"
@@ -46,6 +50,7 @@ function onInput(v: string | number) {
       :aria-label="props.placeholder"
       :data-testid="props.testid"
       :disabled="props.disabled"
+      v-bind="$attrs"
       autocomplete="off"
       @update:model-value="onInput"
     />

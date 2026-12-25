@@ -9,25 +9,25 @@
  */
 import { Eye, EyeOff } from 'lucide'
 import { MorphIcon } from 'morphicons/vue'
-import { ref } from 'vue'
+import { ref, type HTMLAttributes } from 'vue'
 import { t } from '@/locales'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 
+defineOptions({ inheritAttrs: false })
+
 const model = defineModel<string>({ default: '' })
 
 const props = withDefaults(defineProps<{
-  id?: string
-  placeholder?: string
+  class?: HTMLAttributes['class']
+  disabled?: boolean
   rows?: number
-  autocomplete?: string
   /** 初始态明文（编辑已存密文时可读）；缺省掩码 */
   defaultVisible?: boolean
   inputClass?: string
 }>(), {
   rows: 4,
-  autocomplete: 'new-password',
   defaultVisible: false,
 })
 
@@ -39,29 +39,29 @@ function onInput(v: string | number) {
 </script>
 
 <template>
-  <div class="relative">
+  <div class="relative" :class="props.class">
     <Textarea
       v-if="visible"
-      :id="props.id"
+      v-bind="$attrs"
       :model-value="model"
       :rows="props.rows"
-      :autocomplete="props.autocomplete"
-      :placeholder="props.placeholder"
+      :disabled="props.disabled"
       :class="[props.inputClass, 'pe-10']"
       @update:model-value="onInput"
     />
     <Input
       v-else
-      :id="props.id"
+      v-bind="$attrs"
       :model-value="model"
       type="password"
-      :autocomplete="props.autocomplete"
-      :placeholder="props.placeholder"
+      autocomplete="off"
+      :disabled="props.disabled"
       :class="[props.inputClass, 'pe-10']"
       @update:model-value="onInput"
     />
     <Button
       type="button"
+      :disabled="props.disabled"
       variant="ghost"
       size="icon-sm"
       class="absolute end-1 top-1"

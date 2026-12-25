@@ -8,8 +8,7 @@ declare module 'lucide' {
 }
 
 interface ImportMetaEnv {
-  /** 网关 origin(OGANESSON_V1 T2.2):静态站独立托管本应用时在构建期注入;缺省 = 同源。
-   *  合法性由 `vite.config.ts` 在构建期校验(规则 = `lib/domain/apiBase.ts`)。 */
+  /** 静态部署的有序网关 origin 列表，逗号分隔；缺省同源。 */
   readonly VITE_API_BASE_URL?: string
   /** 站点挂载的子路径(GitHub Pages 项目站等);经 `import.meta.env.BASE_URL` 消费 */
   readonly VITE_BASE_PATH?: string

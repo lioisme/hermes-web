@@ -48,7 +48,7 @@ describe('HOLMIUM_V1 D6 模型目录零排序(防回潮镜像)', () => {
     expect(code).not.toContain('input_price - b.input_price')
   })
 
-  it('表头 = 纯标签九列(WO-126 令⑥列重构;UNQUADNILIUM_V1 令⑦改判:状态列第二位 + sticky/wide-scroll + 厂商/类型筛选恢复)', async () => {
+  it('表头 = 纯标签八列：状态第二位，响应式 sticky，筛选与视图选择分离', async () => {
     const code = await page
     expect(code).toContain('<TableHead :class="[COL.name.cls, MODEL_STICKY_CLS]" data-col-display="identity">{{ t(\'models.columnId\') }}</TableHead>')
     // UNQUADNILIUM_V1 令⑦:状态指标列 = 第二位(模型名称之后),先于计价模式列。
@@ -67,15 +67,21 @@ describe('HOLMIUM_V1 D6 模型目录零排序(防回潮镜像)', () => {
     // WO-141 令①改判(取代 UNQUADNILIUM_V1 令⑦的 wide-scroll 锚):目录仅 8 列,
     // 1760px 表宽下限 = 横滚/间距过大根因 ⇒ wide-scroll 退役(SCROLL_TABLES 同批除名),
     // sticky 改响应式档(lib/columns.ts 单源);厂商/类型/时间窗筛选同排(令⑪)。
-    expect(code).toContain('<StackTable>')
-    expect(code).not.toContain('<StackTable wide-scroll>')
+    expect(code).toContain(`<StackTable :caption="t('nav.models')">`)
+    expect(code).not.toMatch(/<StackTable\b[^>]*\bwide-scroll\b/)
+    expect(code).toContain('models-table-scroll')
     expect(code).toContain('MODEL_STICKY_CLS = LIB_MODEL_STICKY_CLS')
     expect(code).toContain('models-vendor-filter')
     // 菜单筛选 = FilterSelect(提供商驱动筛选同件);时间窗/类型/模态不是分段控件
     expect(code).toContain('models-window-filter')
     expect(code).toContain('models-type-filter')
     expect(code).toContain('models-modality-filter')
-    expect(code).not.toContain('<ToggleGroup')
+    const filters = code.match(/<FilterBar\b[\s\S]+?<\/FilterBar>/)?.[0] ?? ''
+    expect(filters.match(/<FilterSelect\b/g)).toHaveLength(5)
+    expect(filters).not.toContain('<ToggleGroup')
+    expect(code.match(/<ToggleGroup\b/g)).toHaveLength(1)
+    expect(code).toContain('models-view-table')
+    expect(code).toContain('models-view-cards')
     expect(code).not.toContain('models-window-select')
   })
 })
