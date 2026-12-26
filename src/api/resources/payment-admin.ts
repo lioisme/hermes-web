@@ -143,14 +143,14 @@ export const paymentAdminApi = {
     return data
   },
   // ── 全站用户钱包流水(管理面)──
-  async allWalletTransactions(params: { page?: number, pageSize?: number, kind?: string, q?: string } = {}): Promise<AdminWalletTransactionsEnvelope> {
+  async allWalletTransactions(params: { page?: number, pageSize?: number, kind?: string, q?: string } = {}, signal?: AbortSignal): Promise<AdminWalletTransactionsEnvelope> {
     const qs = new URLSearchParams({
       page: String(params.page ?? 1),
       page_size: String(params.pageSize ?? 50),
     })
     if (params.kind) qs.set('kind', params.kind)
     if (params.q) qs.set('q', params.q)
-    const { data } = await http.get<AdminWalletTransactionsEnvelope>(`${endpoints.adminWalletTransactions}?${qs}`)
+    const { data } = await http.get<AdminWalletTransactionsEnvelope>(`${endpoints.adminWalletTransactions}?${qs}`, { signal })
     return data
   },
 }

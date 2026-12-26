@@ -25,6 +25,7 @@ export {
   normalizeError,
   oauthErrorMessage,
   storeTokens,
+  authorizedFetch,
 } from './http'
 export * from './lib/snapshot'
 export * from './sse'
@@ -52,6 +53,7 @@ export * from './resources/legal'
 export * from './resources/settings'
 export * from './resources/oauth-admin'
 export * from './resources/ingress-lines'
+export * from './resources/list-events'
 export * from './resources/reserved-names'
 export * from './resources/client-whitelist'
 export * from './resources/model-vendor-rules'

@@ -1,8 +1,8 @@
-import axios, { type AxiosError, type AxiosResponse } from 'axios'
+import axios, { AxiosError, CanceledError, type AxiosResponse } from 'axios'
 import { ref } from 'vue'
 import { bcp47Of, hasMsg, lang, t, type MessageKey } from '@/locales'
 import { recordFailure } from '@/lib/diagnostics'
-import { apiBase } from '@/lib/apiBase'
+import { ensureApiBase } from '@/lib/apiBase'
 import {
   STORAGE_KEYS,
   getFromEither,
@@ -406,14 +406,45 @@ export function onUnauthorized(listener: UnauthorizedListener): () => void {
   }
 }
 
-export const http = axios.create({
-  baseURL: '',
+// XHR 不能禁止 307/308 转发登录和刷新请求体；fetch 适配器还需关闭 axios 自加的跨域 UA 头。
+const transport = {
+  adapter: 'fetch',
+  fetchOptions: { redirect: 'error' },
+  headers: { 'User-Agent': false },
   timeout: 30_000,
-})
+} as const
 
-/** 网关路径(`/api/v1/…`)→ 完整请求地址;地址解析单源 = `lib/apiBase.ts`,只在本文件内拼。 */
-function apiUrl(path: string): string {
-  return `${apiBase()}${path}`
+export const http = axios.create(transport)
+
+function assertGatewayPath(path: string | undefined) {
+  // 绝对地址会绕开 axios 的 baseURL；浏览器还会将反斜杠和换行归一化。
+  if (!path?.startsWith('/') || path.startsWith('//') || /[\\\r\n\t]/.test(path)) {
+    throw new TypeError('Expected a gateway path')
+  }
+}
+
+async function gatewayBase(): Promise<string> {
+  const base = await ensureApiBase()
+  if (base === undefined) throw new AxiosError('No ready gateway', AxiosError.ERR_NETWORK)
+  return base
+}
+
+function isHtml(type: unknown, data?: unknown): boolean {
+  return /^(?:text\/html|application\/xhtml\+xml)\b/i.test(String(type))
+    || (typeof data === 'string' && /^\s*<(?:!doctype html|html\b)/i.test(data))
+}
+
+function isUnavailable(error: AxiosError): boolean {
+  if (error.response) return error.response.status >= 500
+  return error.code === 'ERR_NETWORK' || error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT'
+}
+
+// 写入只为后续请求换线；安全读也最多重试一次，不能重试到原地址。
+async function alternateBase(base: string, method: string, retried: boolean): Promise<string | undefined> {
+  const next = ensureApiBase(base)
+  if (retried || !/^(get|head)$/i.test(method)) return
+  const alternate = await next
+  return alternate !== base ? alternate : undefined
 }
 
 /**
@@ -429,12 +460,18 @@ declare module 'axios' {
     anonymous?: boolean
     _hadAuth?: boolean
     _retried?: boolean
+    _failedOver?: boolean
   }
 }
 
-http.interceptors.request.use((config) => {
-  // 网关地址逐请求解析(同源 = 空串,与分仓前同形)
-  config.baseURL = apiBase()
+http.interceptors.request.use(async (config) => {
+  assertGatewayPath(config.url)
+  if (config.signal?.aborted) throw new CanceledError()
+  const base = await gatewayBase()
+  // 401 后的鉴权重试不借道另一条线路重放。
+  if (config._retried && config.baseURL !== base) throw new AxiosError('Gateway changed', AxiosError.ERR_NETWORK)
+  config.baseURL = base
+  config.withCredentials = false
   if (accessToken.value && !config.anonymous) {
     config.headers.Authorization = `Bearer ${accessToken.value}`
     config._hadAuth = true
@@ -480,35 +517,43 @@ function classifyRefreshError(error: unknown): RefreshOutcome {
 let refreshInFlight: Promise<RefreshOutcome> | null = null
 
 /** 裸 axios 刷新（绕开实例拦截器）；成功写回双 token，返回三态结果 */
-async function postRefresh(refresh: string): Promise<RefreshOutcome> {
+async function postRefresh(base: string, refresh: string): Promise<RefreshOutcome> {
   try {
-    const { data } = await axios.post<{ access_token: string, refresh_token: string }>(
-      apiUrl('/api/v1/auth/refresh'),
+    const { data, headers } = await axios.post<{ access_token: string, refresh_token: string }>(
+      `${base}/api/v1/auth/refresh`,
       { refresh_token: refresh },
+      transport,
     )
+    if (isHtml(headers?.['content-type'], data) || typeof data?.access_token !== 'string' || !data.access_token
+      || typeof data.refresh_token !== 'string' || !data.refresh_token) {
+      void ensureApiBase(base)
+      return 'transient'
+    }
+    if (loadRefreshToken() !== refresh) return 'transient'
     // 记住我策略沿用原存储位置（refresh 在 localStorage 即 remember）
     const remember = hasPersistentRefresh()
     storeTokens(data.access_token, data.refresh_token, remember)
     return 'ok'
   }
   catch (e) {
+    if (axios.isAxiosError(e) && isUnavailable(e)) void ensureApiBase(base)
     return classifyRefreshError(e)
   }
 }
 
 /** 单飞刷新：并发 401 只触发一次 /auth/refresh；返回三态结果 */
-function refreshOnce(): Promise<RefreshOutcome> {
+function refreshOnce(base: string): Promise<RefreshOutcome> {
   if (!refreshInFlight) {
     refreshInFlight = (async (): Promise<RefreshOutcome> => {
       // 刷新前重读存储：其他标签页可能已完成刷新（多标签页共享 localStorage）
       const refresh = loadRefreshToken()
       if (!refresh) return 'invalid'
-      const first = await postRefresh(refresh)
+      const first = await postRefresh(base, refresh)
       if (first !== 'invalid') return first
       // 旧服务端（jti 单次消费）下并发标签页会收到 refresh_reused：若存储里的
       // token 已被获胜标签页换掉，用新 token 重试一次；仍失效则确属会话死亡。
       const newer = loadRefreshToken()
-      if (newer && newer !== refresh) return postRefresh(newer)
+      if (newer && newer !== refresh) return postRefresh(base, newer)
       return 'invalid'
     })().finally(() => {
       refreshInFlight = null
@@ -517,10 +562,26 @@ function refreshOnce(): Promise<RefreshOutcome> {
   return refreshInFlight
 }
 
+// 静态站兜底页即使是 200 也不能作为 API 数据进入缓存。
+http.interceptors.response.use((res: AxiosResponse) => {
+  if (isHtml(res.headers['content-type'], res.data)) {
+    throw new AxiosError('Unexpected HTML', AxiosError.ERR_NETWORK, res.config)
+  }
+  return res
+})
+
 http.interceptors.response.use(
-  (res: AxiosResponse) => res,
+  undefined,
   async (error: AxiosError) => {
     const config = error.config
+    if (config?.signal?.aborted || axios.isCancel(error)) throw error
+    if (config && isUnavailable(error)) {
+      const next = await alternateBase(config.baseURL ?? '', config.method ?? 'get', !!config._failedOver || !!config._retried)
+      if (next !== undefined) {
+        config._failedOver = true
+        return http.request(config)
+      }
+    }
     // UNBIOCTIUM 批2(令⑰):blob 下载(`responseType:'blob'`)的 JSON 错误信封
     // 会被 axios 包成 Blob ⇒ toApiError 各分支全脱靶,一切下载失败都渲染成
     // 兜底「操作失败」。此处单点解包(`text()` 需异步域,toApiError 同步签名
@@ -544,7 +605,7 @@ http.interceptors.response.use(
       && config._hadAuth
       && !config.anonymous
     ) {
-      const outcome = await refreshOnce()
+      const outcome = await refreshOnce(config.baseURL ?? '')
       if (outcome === 'ok') {
         config._retried = true
         config.headers = config.headers ?? {}
@@ -561,35 +622,48 @@ http.interceptors.response.use(
   },
 )
 
-/**
- * **fetch 腿的鉴权单源**(STACK_V1 SE-01)。
- *
- * SSE 流式读体需要 `Response.body`(axios 在浏览器走 XHR/adaptor,拿不到可读流),
- * 因此它必须用 `fetch` —— 但「用 fetch」不等于「另起一套鉴权」。旧形态在
- * `sse.ts` 里自取 `accessToken` 拼头,后果是 **401 不进单飞刷新**:access TTL 15min,
- * 用户在调试台停留超时后直接失败且必须重登。本函数把注入与刷新语义收回唯一实现:
- * 头与 axios 同源、401 经 `refreshOnce()` 后**同请求重放一次**、刷新失败清 token 并广播。
- */
+/** SSE 与 axios 共用选址和 401 刷新。仅在拿到响应体前换线，不读取或重放已开始的流。 */
 export async function authorizedFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  const send = (token: string | null) => fetch(apiUrl(url), {
-    ...init,
-    headers: {
-      ...(init.headers as Record<string, string> | undefined),
-      'Accept-Language': currentLang(),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  })
-  let res = await send(accessToken.value)
-  if (res.status === 401 && accessToken.value) {
-    const outcome = await refreshOnce()
-    if (outcome === 'ok') {
-      res = await send(accessToken.value)
+  assertGatewayPath(url)
+  const { signal, method = 'GET' } = init
+  signal?.throwIfAborted()
+  const headers = new Headers(init.headers)
+  headers.set('Accept-Language', currentLang())
+
+  async function send(base: string, failedOver = false, refreshed = false): Promise<Response> {
+    signal?.throwIfAborted()
+    const token = accessToken.value
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+    else headers.delete('Authorization')
+    let res: Response | undefined
+    let failure: unknown
+    try {
+      res = await fetch(`${base}${url}`, { ...init, headers: new Headers(headers), credentials: 'same-origin', redirect: 'error' })
     }
-    else if (outcome === 'invalid') {
-      clearTokens()
-      unauthorizedListeners.forEach(fn => fn())
+    catch (error) {
+      if (signal?.aborted || !(error instanceof TypeError)) throw error
+      failure = error
     }
-    // transient：保留令牌，调用方按失败处理并可重试
+    const html = res && isHtml(res.headers.get('content-type'))
+    if (!res || res.status >= 500 || (res.ok && html)) {
+      const next = await alternateBase(base, method, failedOver || refreshed)
+      if (next !== undefined || html) void res?.body?.cancel()
+      if (next !== undefined) return send(next, true)
+      if (!res) throw failure
+      if (html) throw new ApiError('networkError', 0, { kind: 'network' })
+    }
+    if (res.status === 401 && !html && token && !refreshed && !signal?.aborted) {
+      const outcome = await refreshOnce(base)
+      if (outcome === 'ok') {
+        void res.body?.cancel()
+        return send(base, failedOver, true)
+      }
+      if (outcome === 'invalid') {
+        clearTokens()
+        unauthorizedListeners.forEach(fn => fn())
+      }
+    }
+    return res
   }
-  return res
+  return send(await gatewayBase())
 }

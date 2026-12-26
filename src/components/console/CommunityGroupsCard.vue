@@ -127,7 +127,7 @@ async function save() {
     </CardHeader>
     <CardContent>
       <Skeleton v-if="loading" class="h-24" />
-      <form v-else novalidate data-testid="settings-community-groups-form" @submit.prevent="save">
+      <form autocomplete="off" v-else novalidate data-testid="settings-community-groups-form" @submit.prevent="save">
         <div class="flex flex-col gap-3">
           <Empty v-if="rows.length === 0" class="py-3">
             <EmptyHeader>

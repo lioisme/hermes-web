@@ -54,7 +54,6 @@ export { default as EndpointPoolField } from '@/components/app/EndpointPoolField
 export { default as EcosystemMarquee } from '@/components/app/EcosystemMarquee.vue'
 export { default as EmailVerificationBadge } from '@/components/app/EmailVerificationBadge.vue'
 export { default as HealthBadge } from '@/components/app/HealthBadge.vue'
-export { default as GatewayConnectionForm } from '@/components/app/GatewayConnectionForm.vue'
 export { default as HScroll } from '@/components/app/HScroll.vue'
 export { default as IdentificationPanel } from '@/components/app/IdentificationPanel.vue'
 export { default as IdentityIcon } from '@/components/app/IdentityIcon.vue'
@@ -124,7 +123,7 @@ export { default as WalletTransactionsTable } from '@/components/app/WalletTrans
 // 禁 `components/app/**` 出现 `/console` 字面量（用户/公共域零管理入口）。
 export { default as DriverCard } from '@/components/console/DriverCard.vue'
 export { default as DataMaintenanceCard } from '@/components/console/DataMaintenanceCard.vue'
-export { default as ErrorRegistryCard } from '@/components/console/ErrorRegistryCard.vue'
+export const ErrorRegistryCard = defineAsyncComponent(() => import('@/components/console/ErrorRegistryCard.vue'))
 // WO-162(令⑤):公共页脚配置(系统设置「品牌」分区)
 export { default as FooterSettingsCard } from '@/components/console/FooterSettingsCard.vue'
 export { default as IngressLinesCard } from '@/components/console/IngressLinesCard.vue'
@@ -154,8 +153,12 @@ export { default as TagLibraryDialog } from '@/components/console/TagLibraryDial
 // 单源 walletKind 留在本件,平台账户页保持 ledger 域纯度 = money-delta 判据)
 export { default as WalletLedgerPanel } from '@/components/console/WalletLedgerPanel.vue'
 export { default as ProfileEditHost } from '@/components/account/ProfileEditHost.vue'
-export { default as ProtocolsCard } from '@/components/console/ProtocolsCard.vue'
+export const ProtocolsCard = defineAsyncComponent(() => import('@/components/console/ProtocolsCard.vue'))
 export { default as ReservedUsernamesCard } from '@/components/console/ReservedUsernamesCard.vue'
+export const RoutingAccountsPanel = defineAsyncComponent(() => import('@/components/console/RoutingAccountsPanel.vue'))
+export const RoutingHealthPanel = defineAsyncComponent(() => import('@/components/console/RoutingHealthPanel.vue'))
+export const RoutingReplayPanel = defineAsyncComponent(() => import('@/components/console/RoutingReplayPanel.vue'))
+export const RoutingRulesPanel = defineAsyncComponent(() => import('@/components/console/RoutingRulesPanel.vue'))
 export { default as SettingsGroup } from '@/components/console/SettingsGroup.vue'
 export { default as UsersPanel } from '@/components/console/UsersPanel.vue'
 // RUTHERFORDIUM D2(RT-B1,令②):OAuth 域呈现件入厂第四域 —— 物理留 `components/oauth/`
@@ -202,7 +205,6 @@ export const BUSINESS_COMPONENTS: Record<string, string> = {
   EcosystemMarquee: 'components/app/EcosystemMarquee.vue',
   EmailVerificationBadge: 'components/app/EmailVerificationBadge.vue',
   HealthBadge: 'components/app/HealthBadge.vue',
-  GatewayConnectionForm: 'components/app/GatewayConnectionForm.vue',
   HScroll: 'components/app/HScroll.vue',
   IdentificationPanel: 'components/app/IdentificationPanel.vue',
   IdentityIcon: 'components/app/IdentityIcon.vue',
@@ -286,6 +288,10 @@ export const BUSINESS_COMPONENTS: Record<string, string> = {
   ProfileEditHost: 'components/account/ProfileEditHost.vue',
   ProtocolsCard: 'components/console/ProtocolsCard.vue',
   ReservedUsernamesCard: 'components/console/ReservedUsernamesCard.vue',
+  RoutingAccountsPanel: 'components/console/RoutingAccountsPanel.vue',
+  RoutingHealthPanel: 'components/console/RoutingHealthPanel.vue',
+  RoutingReplayPanel: 'components/console/RoutingReplayPanel.vue',
+  RoutingRulesPanel: 'components/console/RoutingRulesPanel.vue',
   SettingsGroup: 'components/console/SettingsGroup.vue',
   UsersPanel: 'components/console/UsersPanel.vue',
   OAuthButtonGroup: 'components/oauth/OAuthButtonGroup.vue',

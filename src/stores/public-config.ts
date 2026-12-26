@@ -10,7 +10,6 @@ import { PUBLIC_CONFIG_QUERY_KEY, queryClient } from '@/lib/query'
 import { defaultPublicConfig } from '@/lib/domain/publicConfigDefaults'
 import { providerLabel } from '@/locales'
 import { useBrandStore } from './brand'
-import { useConnectionStore } from './connection'
 /**
  * STACK_V1 PS-02：公开配置快照独立成域(取数 = vue-query 官方机制 ST-01/PS-03;
  * useQuery 挂 pinia setup = 活的 effect scope)。本域只读不写：写点在服务端,
@@ -74,14 +73,9 @@ export const usePublicConfigStore = defineStore('public-config', () => {
     brand.applyFromConfig(publicConfig.value.brand_name, publicConfig.value.brand_color ?? '')
   }, { flush: 'sync' })
 
-  // HORIZON_V1 D7:刷新失败 = 降级警告(保留现值)。
-  // OGANESSON_V1 T2.2:网关地址不可达 / 未配置时由「连接网关」对话框接管(它自带说明),
-  // 接管即不再叠一条告警吐司;内嵌部署的网关暂时故障仍走本告警腿。
+  // 冷启动失败由应用壳提供重试；已有快照仍可用，刷新失败只提示一次。
   watch(q.error, (e) => {
-    if (!e) return
-    void useConnectionStore().noteBootstrapFailure().then((takenOver) => {
-      if (!takenOver) notifyWarn('common.configRefreshFail')
-    })
+    if (e && q.data.value) notifyWarn('common.configRefreshFail')
   }, { flush: 'sync' })
 
   /** 立即重取一次(忽略 `staleTime`)；失败走上面的告警腿 */

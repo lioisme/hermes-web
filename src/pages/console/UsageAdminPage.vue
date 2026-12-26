@@ -7,6 +7,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { usageAdminApi, virtualModelsApi } from '@/api'
 import type { CallLogDto, CallMatchesDto } from '@/api'
 import { useAsyncData } from '@/composables/useAsyncData'
+import { useListEvents } from '@/composables/useListEvents'
 import { useTimeoutFn } from '@vueuse/core'
 import { useTabView } from '@/composables/useTabView'
 import { t } from '@/locales'
@@ -148,6 +149,7 @@ const speedHandle = useAsyncData(signal => usageAdminApi.usageSpeed({
   tz_offset_minutes: usageFilters.value.tz_offset_minutes,
   tz_transitions: usageFilters.value.tz_transitions,
 }, signal))
+const listReady = useListEvents('calls', () => logsHandle.run(), { admin: true })
 const logsHandle = useAsyncData(signal => usageAdminApi.usageLogs({
   ...usageFilters.value,
   error_source: filterSource.value || undefined,
@@ -156,13 +158,9 @@ const logsHandle = useAsyncData(signal => usageAdminApi.usageLogs({
   page: page.value,
   page_size: pageSize.value,
 }, signal), {
+  immediate: listReady,
+  queryKey: ['admin-logs', usageFilters, filterSource, directionFilter, page, pageSize],
   arrayKey: 'items',
-  // UNTRIHEXIUM_V1 令⑦(2026-11-19):调用记录轮询 2s→30s —— 根因修复第一权重:
-  // 每 2s 整表重渲染(20-100 行 × 11 列,行无 v-memo)= 侧栏折叠/滚动掉帧主因。
-  // 30s + tanstack `refetchIntervalInBackground: false`(composable 定档)=
-  // document.hidden 自动暂停;进行时呼吸点的实时性取舍 → 30s 粒度(状态词面
-  // 不变,已耗时粒度随之放宽,与告警窗同量级)。
-  refetchInterval: 60_000,
 })
 
 const rows = computed(() => logsHandle.data.value?.items ?? [])
@@ -362,7 +360,6 @@ const hasFilters = computed(() =>
 )
 
 function reload() {
-  void logsHandle.run()
   void summaryHandle.run()
   void sourcesHandle.run()
   void dailyHandle.run()
@@ -373,11 +370,9 @@ function reload() {
   void groupedSeriesHandle.run()
 }
 
-// 模型/日期/用户名筛选即时生效(防抖由既有 watch 语义承接:同步刷新)
-watch([filterModel, filterFrom, filterTo, filterUsername, filterSource, filterDirection, filterTier], () => {
-  page.value = 1
-  reload()
-})
+const filters = [filterModel, filterFrom, filterTo, filterUsername, filterSource, filterDirection, filterTier]
+watch(filters, () => { page.value = 1 }, { flush: 'sync' })
+watch(filters, reload)
 
 function clearFilters() {
   usernameDraft.value = ''
@@ -393,7 +388,6 @@ function clearFilters() {
   filterTier.value = ''
   filterDirection.value = ''
   page.value = 1
-  reload()
 }
 
 const detail = ref<CallLogDto | null>(null)
@@ -683,8 +677,8 @@ function badgeOf(log: CallLogDto) {
             :page="page"
             :page-size="pageSize"
             :total="total"
-            @update:page="(p: number) => { page = p; reload() }"
-            @update:page-size="(s: number) => { pageSize = s; page = 1; reload() }"
+            @update:page="(p: number) => (page = p)"
+            @update:page-size="(s: number) => (pageSize = s)"
           />
         </div>
       </CardContent>

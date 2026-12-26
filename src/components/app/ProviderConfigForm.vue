@@ -15,7 +15,7 @@
  * 零原生控件;零厂商名分支。
  */
 import { apiErrorMessage, providerInstancesApi, type ProviderDriver } from '@/api'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { ProviderFormState } from '@/lib/providerForm'
 import { accountKindOf, setProviderCapacity, toggleProtocol } from '@/lib/providerForm'
 import { draftsFromDefaults } from '@/lib/domain/endpointDraft'
@@ -23,7 +23,7 @@ import { driverName } from '@/lib/domain/driverLabels'
 import { protocolLabel } from '@/lib/domain/protocolLabels'
 import { t } from '@/locales'
 import { notifyErrorText } from '@/lib/notify'
-import { DriverConfigForm, DriverIcon, EndpointPoolField, NumberInput, TruncatedText } from '@/lib/components'
+import { DriverConfigForm, DriverIcon, EndpointPoolField, NumberInput, PasswordInput, TruncatedText } from '@/lib/components'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -112,26 +112,42 @@ function onConfigChange(next: Record<string, unknown>) {
   })
 }
 
-
-// OGANESSON_V1 T4.1(F3):出网代理 —— 密码型输入 + 已存值脱敏回显 + reveal。
+// 查看不算替换：明文只在本件暂存，隐藏或切换实例就丢弃，不进入提交草稿。
+const revealedProxy = ref('')
 const showProxy = ref(false)
 const proxyRevealing = ref(false)
-const proxyInput = computed({
-  get: () => props.modelValue.proxy_url ?? '',
-  set: (v: string) => patch({ proxy_url: v, proxy_clear: false }),
-})
-const proxyClear = computed({
-  get: () => props.modelValue.proxy_clear ?? false,
-  set: (v: boolean) => patch({ proxy_clear: v, ...(v ? { proxy_url: '' } : {}) }),
-})
-async function revealProxy(): Promise<void> {
-  if (!props.uid || proxyRevealing.value)
+const canRevealSaved = computed(() => props.uid && props.modelValue.has_proxy_url
+  && !props.modelValue.proxy_url && !props.modelValue.proxy_clear)
+
+function hideProxy() {
+  showProxy.value = false
+  revealedProxy.value = ''
+}
+watch(() => props.uid, hideProxy)
+
+function replaceProxy(value: string | undefined) {
+  revealedProxy.value = ''
+  patch({ proxy_url: value ?? '', proxy_clear: false })
+}
+
+function clearProxy(value: boolean | 'indeterminate') {
+  hideProxy()
+  patch({ proxy_clear: value === true, proxy_url: '' })
+}
+
+async function setProxyVisible(visible: boolean | undefined) {
+  if (!visible) return hideProxy()
+  if (proxyRevealing.value || props.submitting) return
+  if (!canRevealSaved.value) {
+    showProxy.value = true
     return
+  }
+  const uid = props.uid
   proxyRevealing.value = true
   try {
-    const plain = await providerInstancesApi.revealProxy(props.uid)
-    if (plain) {
-      patch({ proxy_url: plain, proxy_clear: false })
+    const plain = await providerInstancesApi.revealProxy(uid)
+    if (plain && uid === props.uid && canRevealSaved.value) {
+      revealedProxy.value = plain
       showProxy.value = true
     }
   }
@@ -331,29 +347,17 @@ const submitLabel = computed(() => (props.mode === 'create' ? t('common.create')
           <!-- OGANESSON_V1 T4.1(F3):出网代理(http/https/socks5/vless;密文落库) -->
           <Field data-testid="provider-proxy-field">
             <FieldLabel for="provider-proxy-url">{{ t('provider.proxyTitle') }}</FieldLabel>
-            <div class="flex items-center gap-2">
-              <Input
-                id="provider-proxy-url"
-                :type="showProxy ? 'text' : 'password'"
-                :model-value="proxyInput"
-                :placeholder="modelValue.proxy_url_hint || t('provider.proxyPlaceholder')"
-                autocomplete="off"
-                spellcheck="false"
-                :disabled="submitting"
-                @update:model-value="(v: string | number) => { proxyInput = String(v) }"
-              />
-              <Button
-                v-if="modelValue.has_proxy_url"
-                type="button"
-                variant="outline"
-                size="sm"
-                data-testid="provider-proxy-reveal"
-                :disabled="submitting || proxyRevealing"
-                @click="revealProxy"
-              >
-                {{ t('provider.proxyReveal') }}
-              </Button>
-            </div>
+            <PasswordInput
+              id="provider-proxy-url"
+              :model-value="revealedProxy || modelValue.proxy_url"
+              :visible="showProxy"
+              :show-label="canRevealSaved ? t('provider.proxyReveal') : undefined"
+              :toggle-test-id="modelValue.has_proxy_url ? 'provider-proxy-reveal' : undefined"
+              :placeholder="modelValue.proxy_url_hint || t('provider.proxyPlaceholder')"
+              :disabled="submitting || proxyRevealing"
+              @update:model-value="replaceProxy"
+              @update:visible="setProxyVisible"
+            />
             <FieldDescription v-if="modelValue.has_proxy_url && modelValue.proxy_url_hint">
               {{ t('provider.proxySaved') }}
               <span data-testid="provider-proxy-hint" class="font-mono"><TruncatedText :text="modelValue.proxy_url_hint ?? ''" /></span>
@@ -361,9 +365,9 @@ const submitLabel = computed(() => (props.mode === 'create' ? t('common.create')
             <label v-if="modelValue.has_proxy_url" class="flex items-center gap-2 text-sm">
               <Checkbox
                 data-testid="provider-proxy-clear"
-                :checked="proxyClear"
-                :disabled="submitting"
-                @update:checked="(v: boolean) => { proxyClear = v }"
+                :model-value="modelValue.proxy_clear ?? false"
+                :disabled="submitting || proxyRevealing"
+                @update:model-value="clearProxy"
               />
               {{ t('provider.proxyClear') }}
             </label>

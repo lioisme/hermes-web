@@ -66,6 +66,7 @@ const total = computed(() => listHandle.data.value?.total ?? 0)
             :gap="0"
             :rows="pageSize"
             :toolbar="false"
+            :columns="3"
           />
           <Empty
             v-if="listHandle.phase.value === 'error'"

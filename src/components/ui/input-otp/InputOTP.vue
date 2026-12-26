@@ -4,13 +4,15 @@ import type { OTPInputEmits, OTPInputProps } from 'vue-input-otp'
 import { reactiveOmit } from '@vueuse/core'
 import { useForwardPropsEmits } from 'reka-ui'
 import { OTPInput } from 'vue-input-otp'
-import { cn } from '@/lib/utils'
+import { cn, inputAutofill } from '@/lib/utils'
 
-const props = defineProps<OTPInputProps & { class?: HTMLAttributes['class'] }>()
+defineOptions({ inheritAttrs: false })
+
+const props = defineProps<OTPInputProps & { class?: HTMLAttributes['class'], autofill?: 'auth' }>()
 
 const emits = defineEmits<OTPInputEmits>()
 
-const delegatedProps = reactiveOmit(props, 'class')
+const delegatedProps = reactiveOmit(props, 'class', 'autofill', 'autocomplete')
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
@@ -18,7 +20,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 <template>
   <OTPInput
     v-slot="slotProps"
-    v-bind="forwarded"
+    v-bind="{ ...forwarded, ...$attrs, ...inputAutofill(props.autofill, 'one-time-code') }"
     :container-class="cn('gap-2 flex items-center has-disabled:opacity-[var(--disabled-opacity)]', props.class)"
     data-slot="input-otp"
     :spellcheck="false"

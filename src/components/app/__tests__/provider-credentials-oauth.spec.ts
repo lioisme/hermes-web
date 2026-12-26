@@ -30,7 +30,7 @@ const apiMock = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/api', () => apiMock)
+vi.mock('@/api', () => ({ ...apiMock, accessToken: { value: null } }))
 vi.mock('@/oauth/api', () => ({ oauthApi: { start: vi.fn() }, oauthAdminApi: {} }))
 vi.mock('@/oauth/pending', () => ({ setPendingProvider: vi.fn(), getPendingProvider: vi.fn(), clearPendingProvider: vi.fn() }))
 vi.mock('@/oauth/composables/useOAuthIdentities', () => ({ useOAuthIdentities: () => ({ identities: [], loading: false, unlink: vi.fn(), refresh: vi.fn() }) }))
@@ -222,6 +222,10 @@ describe('ProviderCredentialsPanel 管理端授权面 (TENNESSINE D2)', () => {
     await vi.waitFor(() => expect(document.body.querySelector('#cred-create-account')).not.toBeNull())
     const account = document.body.querySelector('#cred-create-account') as HTMLInputElement
     const key = document.body.querySelector('#cred-create-key') as HTMLInputElement
+    expect(account.autocomplete).toBe('off')
+    expect(key.autocomplete).toBe('off')
+    expect(key.required).toBe(true)
+    expect(key.form?.getAttribute('autocomplete')).toBe('off')
     account.value = 'probe@example.com'
     account.dispatchEvent(new Event('input', { bubbles: true }))
     key.value = 'Pass#12345'
@@ -299,8 +303,10 @@ describe('ProviderCredentialsPanel 分页器写回 (WO-127 批2 令③)', () => 
     expect(pager.exists()).toBe(true)
     await pager.vm.$emit('update:page', 2)
     await flushPromises()
-    const params = apiMock.providerInstancesApi.allCredentialsPaged.mock.lastCall?.[0] as Record<string, unknown>
-    expect(params.page).toBe(2)
+    const calls = apiMock.providerInstancesApi.allCredentialsPaged.mock.calls
+    expect(calls[0]![0].page).toBe(2)
+    // 模拟响应的 total 为零，翻到已删除的末页时必须退回有效页。
+    expect(calls.map(([params]) => params.page)).toEqual([2, 1])
     w.unmount()
   })
 

@@ -117,7 +117,7 @@ async function submit() {
                   id="forgot-identifier"
                   v-model="reqForm.values.username_or_email"
                   name="username_or_email"
-                  autocomplete="username"
+                  autocomplete="username" autofill="auth"
                   :aria-invalid="!!reqForm.errors.username_or_email"
                   @input="reqForm.change('username_or_email')"
                   @blur="reqForm.touch('username_or_email')"
@@ -156,6 +156,7 @@ async function submit() {
               <Field :data-invalid="!!resetForm.errors.code">
                 <FieldLabel for="forgot-code">{{ t('forgot.code') }}</FieldLabel>
                 <InputOTP
+                  autofill="auth"
                   id="forgot-code"
                   v-model="resetForm.values.code"
                   :maxlength="config.verification.codeLength"
@@ -178,7 +179,7 @@ async function submit() {
                   id="forgot-password"
                   v-model="resetForm.values.password"
                   name="password"
-                  autocomplete="new-password"
+                  autocomplete="new-password" autofill="auth"
                   :aria-invalid="!!resetForm.errors.password"
                   @input="resetForm.change('password')"
                   @blur="resetForm.touch('password')"
@@ -191,7 +192,7 @@ async function submit() {
                   id="forgot-confirm"
                   v-model="resetForm.values.confirmPassword"
                   name="confirmPassword"
-                  autocomplete="new-password"
+                  autocomplete="new-password" autofill="auth"
                   :aria-invalid="!!resetForm.errors.confirmPassword"
                   @input="resetForm.change('confirmPassword')"
                   @blur="resetForm.touch('confirmPassword')"

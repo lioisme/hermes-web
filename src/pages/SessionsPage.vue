@@ -131,6 +131,7 @@ async function rowAction(session: SessionDto, op: 'revoke' | 'delete'): Promise<
             :rows="8"
             :toolbar="false"
             :pager="false"
+            :columns="7" row-height="two-line"
           />
 
           <Empty

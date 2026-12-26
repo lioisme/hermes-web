@@ -16,7 +16,7 @@ export const INVITE_QUERY_KEY = INVITE_KEY
 
 /** 码 → 注册页链接;`origin` 可注入(单测/e2e),缺省 = 当前访问域。 */
 export function inviteLinkOf(code: string, origin: string = window.location.origin): string {
-  return `${origin}/${INVITE_KEY}/${encodeURIComponent(code.trim())}`
+  return `${origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/${INVITE_KEY}/${encodeURIComponent(code.trim())}`
 }
 
 /**

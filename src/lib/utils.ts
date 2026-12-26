@@ -6,6 +6,26 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+// 浏览器可能忽略 autocomplete=off；同时告知密码管理器这不是本站登录字段。
+export const NO_AUTOFILL = {
+  autocomplete: 'off',
+  autocapitalize: 'off',
+  autocorrect: 'off',
+  spellcheck: false,
+  'data-1p-ignore': 'true',
+  'data-lpignore': 'true',
+  'data-bwignore': 'true',
+  'data-form-type': 'other',
+} as const
+
+const AUTH_TOKENS = new Set(['username', 'email', 'current-password', 'new-password', 'one-time-code'])
+
+export function inputAutofill(autofill?: 'auth', autocomplete?: string) {
+  return autofill === 'auth' && autocomplete && AUTH_TOKENS.has(autocomplete)
+    ? { autocomplete }
+    : NO_AUTOFILL
+}
+
 /**
  * STRATUM_V1 D1(业主要求①「关闭对话框后界面自己纵向滑动」)—— 模态件关闭时把焦点
  * 还给打开前元素,但**不滚页**。

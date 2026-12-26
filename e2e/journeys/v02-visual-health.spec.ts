@@ -23,7 +23,8 @@ const TARGETS: Target[] = [
 ]
 
 async function settle(page: Page) {
-  await page.waitForLoadState('networkidle')
+  // SSE 列表是常驻连接，networkidle 永不成立；按 DOM 就绪 + 短暂数据渲染窗验收。
+  await page.waitForLoadState('domcontentloaded')
   await page.waitForTimeout(600)
 }
 

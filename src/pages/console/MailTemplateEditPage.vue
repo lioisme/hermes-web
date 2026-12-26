@@ -446,6 +446,7 @@ function localeLabel(l: Locale): string {
             </DialogTitle>
           </DialogHeader>
           <form
+            autocomplete="off"
             novalidate
             class="flex flex-col gap-4"
             @submit.prevent="runTest"

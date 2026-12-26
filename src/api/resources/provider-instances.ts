@@ -131,6 +131,7 @@ export const providerInstancesApi = {
     config?: Record<string, unknown>
     is_active?: boolean
     is_public?: boolean
+    credential_policy?: ProviderInstance['credential_policy']
   }): Promise<ProviderInstance> {
     const { data } = await http.post<ProviderInstanceEnvelope>('/api/v1/admin/provider-instances', body)
     return instanceBody(data.provider_instance)
@@ -274,9 +275,10 @@ export const providerInstancesApi = {
     await http.delete(`/api/v1/admin/instance-models/${id}`)
   },
   /** WO-123 令⑨:管理端凭证分页(筛选 + page/page_size;信封带 total) */
-  async allCredentialsPaged(filters: { instance_uid?: string; submitter?: string; page?: number; page_size?: number } = {}): Promise<ProviderCredentialsEnvelope> {
+  async allCredentialsPaged(filters: { instance_uid?: string; submitter?: string; page?: number; page_size?: number } = {}, signal?: AbortSignal): Promise<ProviderCredentialsEnvelope> {
     const { data } = await http.get<ProviderCredentialsEnvelope>(
       `/api/v1/admin/provider-credentials${qs(filters)}`,
+      { signal },
     )
     return { provider_credentials: data.provider_credentials.map(credentialBody), total: data.total }
   },
@@ -337,9 +339,10 @@ export const providerInstancesApi = {
     return data.provider_instances.map(userInstanceBody)
   },
   /** WO-123 令⑨:用户凭证分页(后端 page/page_size;instance_uid = 按实例筛选) */
-  async myCredentialsPaged(page: number, pageSize: number, instanceUid?: string, q?: string): Promise<ProviderCredentialsEnvelope> {
+  async myCredentialsPaged(page: number, pageSize: number, instanceUid?: string, q?: string, signal?: AbortSignal): Promise<ProviderCredentialsEnvelope> {
     const { data } = await http.get<ProviderCredentialsEnvelope>(
       `/api/v1/provider-credentials${qs({ page, page_size: pageSize, instance_uid: instanceUid, q })}`,
+      { signal },
     )
     return { provider_credentials: data.provider_credentials.map(credentialBody), total: data.total }
   },

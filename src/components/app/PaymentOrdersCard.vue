@@ -146,7 +146,8 @@ onMounted(() => void loadOrders())
         bare
         :gap="4"
         :rows="pageSize"
-        :toolbar="true"
+        :toolbar="false"
+        :columns="6" row-height="two-line"
       />
       <Empty v-else-if="!orders.length">
         <EmptyHeader>

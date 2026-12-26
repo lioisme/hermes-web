@@ -6,53 +6,75 @@ console must live on another origin (a CDN, a PaaS, a separate domain).
 
 ## 1. Gateway side
 
-Set the console origin on the gateway:
+Run `hermes-router migrate` before the first start and after schema upgrades,
+with the server stopped and the same database selected. For a separate console,
+set these gateway variables independently:
 
-```bash
+```dotenv
+HERMES_ROUTER_PUBLIC_BASE_URL=https://gateway.example.com
 HERMES_ROUTER_CONSOLE_BASE_URL=https://console.example.com
-# or: hermes-router --console-base-url https://console.example.com
+HERMES_ROUTER_CORS_ALLOWED_ORIGINS=https://console.example.com,https://ops.example.com
 ```
 
-With it set, the gateway:
-
-- answers cross-origin requests from exactly that origin (CORS): every method the
-  console uses, plus the `Authorization`, `Content-Type` and `Accept-Language`
-  headers; preflight responses are cached by the browser for eight hours;
-- returns the browser to that origin after a third-party sign-in instead of its
-  own `/auth` page.
-
-Leave it unset when the console is embedded: no CORS headers are sent, as before.
-
-Constraints:
-
-- One console origin per gateway. Preview deployments get a different URL per
-  build and are not covered; test previews locally, or point them at a gateway
-  whose console origin matches the preview URL.
-- A console served over HTTPS needs an HTTPS gateway; browsers block mixed
-  content.
+- The public base identifies the gateway, including server-side payment notifications.
+- The console base (`--console-base-url`) is the single browser return destination
+  for OAuth and payment flows. It falls back to the public base or request host.
+  Setting it does **not** authorize cross-origin requests.
+- CORS is off by default. List each trusted console origin exactly (scheme, host,
+  optional port; no paths, trailing slashes or wildcards). Preflight max-age is
+  **600 seconds**. The gateway permits GET, POST, PUT, PATCH, DELETE and OPTIONS
+  with `Authorization`, `Content-Type` and `Accept-Language`; the development
+  gateway also permits `Idempotency-Key`. No cross-site cookies are required.
+  A preview hostname needs its own entry. An HTTPS page needs an HTTPS gateway.
+- To disable the gateway's document routes, set `HERMES_ROUTER_WEBUI_ENABLED=false`.
+  This is optional; it does not change CORS or the API paths.
 
 ## 2. Console side: the API base
 
-The console resolves its gateway address in this order:
+Leave `VITE_API_BASE_URL` unset for the embedded build (same origin). For a
+static deployment, **0.0.4** accepts one gateway origin. Build separately for
+that host; never put secrets in a `VITE_` variable. Values appear in the bundle.
 
-1. the address saved in the console (Settings → connection card);
-2. `VITE_API_BASE_URL`, read at build time;
-3. the page's own origin (the embedded deployment).
+**Development branch only** — specify one or more HTTP(S) origins in preference
+order, separated by commas. No paths (not even `/api/v1`), query strings,
+fragments or credentials. For example:
 
-The address is an origin only: scheme, host and optional port, without a path.
-The build fails on anything else, so a mistyped value never ships.
+```bash
+VITE_API_BASE_URL=https://gateway.example.com,https://alternate.example.com npm run build
+```
 
-When the gateway cannot be reached at startup and the console is not embedded,
-the connection dialog opens by itself; it is also the only way to correct a wrong
-address before signing in.
+Only list trusted entry points to the **same deployment**: any candidate may
+receive login data and JWTs. Do not mix tenants, staging and production, or
+start multiple gateways on one SQLite file. Users cannot edit the address or
+override it with a saved browser setting. To change the list, rebuild and
+republish the console.
 
-`VITE_BASE_PATH` sets the base path for hosts that serve the site under a
-sub-path (a GitHub Pages project site).
+An embedded same-origin build skips probing. Otherwise the first requests
+share one ordered check of `GET /ready` (anonymous, no redirects, five seconds
+per origin). Only a successful JSON response with `ready: true` qualifies.
+Neither a static host's HTML fallback nor `/health` (liveness) is enough. If
+none qualify, the request fails before sending credentials; the next request
+can try again. Configure direct HTTPS endpoints, not redirectors.
+
+After a network error, timeout, HTTP 5xx or unexpected HTML success page, the
+console checks the other origins in order. Only GET and HEAD can retry once
+on a different origin. HTTP 4xx does not switch origins. The existing 401
+session refresh is separate from failover. A switch never replays writes,
+token refreshes, inference requests or streams already in progress. Verify
+the outcome before manually repeating a write.
+
+Route account/admin traffic to `/api/v1` and `/api/v1/admin`, not the inference
+prefixes `/v1` and `/v1beta`. Forward `Authorization` and disable proxy buffering
+for [list notification streams](WEBUI.md#list-notifications-development).
+
+`VITE_BASE_PATH` sets the console mount path (for example `/project/` on
+GitHub Pages). Invitation links include this prefix; gateway routes such as
+`/ready` and `/api/v1` still start at the gateway root.
 
 ## 3. Platforms
 
-Every platform injects `VITE_API_BASE_URL` as a build-time variable or secret.
-The value is the gateway origin from section 1.
+Inject `VITE_API_BASE_URL` at build time as described above. A CI secret can
+hide it from build logs but not from browsers.
 
 ### Netlify
 

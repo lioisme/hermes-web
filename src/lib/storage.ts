@@ -47,11 +47,6 @@ export const STORAGE_KEYS = {
    * Only affects the dock; `/rewards` still shows every popup activity.
    */
   dismissedActivities: 'hermes-router:rewards:dismissed-activities',
-  /**
-   * 网关地址(OGANESSON_V1 T2.2,前后端分仓):静态站独立托管本应用时网关在另一个源。
-   * 值 = origin 裸串;优先级 = 本键 > 构建期 `VITE_API_BASE_URL` > 同源(内嵌部署无需配置)。
-   */
-  apiBase: 'hermes-router:api-base',
 } as const
 
 /** 旧命名空间只在新值落盘后删除；现有新值优先，存储不可用时保留旧值。 */

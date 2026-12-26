@@ -169,6 +169,7 @@ async function resend() {
               <Field>
                 <FieldLabel for="reg-code">{{ t('authVerify.code') }}</FieldLabel>
                 <InputOTP
+                  autofill="auth"
                   id="reg-code"
                   v-model="code"
                   :maxlength="config.verification.codeLength"
@@ -237,7 +238,7 @@ async function resend() {
                   id="reg-username"
                   v-model="form.values.username"
                   name="username"
-                  autocomplete="username"
+                  autocomplete="username" autofill="auth"
                   :aria-invalid="!!form.errors.username"
                   @input="form.change('username')"
                   @blur="form.touch('username')"
@@ -273,7 +274,7 @@ async function resend() {
                   v-model="form.values.email"
                   name="email"
                   type="email"
-                  autocomplete="email"
+                  autocomplete="email" autofill="auth"
                   :placeholder="t('auth.emailPlaceholder')"
                   :aria-invalid="!!form.errors.email"
                   @input="form.change('email')"
@@ -288,7 +289,7 @@ async function resend() {
                   id="reg-password"
                   v-model="form.values.password"
                   name="password"
-                  autocomplete="new-password"
+                  autocomplete="new-password" autofill="auth"
                   :aria-invalid="!!form.errors.password"
                   @input="form.change('password')"
                   @blur="form.touch('password')"
@@ -306,7 +307,7 @@ async function resend() {
                   id="reg-confirm"
                   v-model="form.values.confirmPassword"
                   name="confirmPassword"
-                  autocomplete="new-password"
+                  autocomplete="new-password" autofill="auth"
                   :aria-invalid="!!form.errors.confirmPassword"
                   @input="form.change('confirmPassword')"
                   @blur="form.touch('confirmPassword')"

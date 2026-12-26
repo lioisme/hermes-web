@@ -6,7 +6,7 @@ import { Search } from 'lucide'
 import { MorphIcon } from 'morphicons/vue'
 import { reactiveOmit } from '@vueuse/core'
 import { ListboxFilter, useForwardProps } from 'reka-ui'
-import { cn } from '@/lib/utils'
+import { cn, NO_AUTOFILL } from '@/lib/utils'
 import { InputGroup, InputGroupAddon } from '@/components/ui/input-group'
 import { useCommand } from '.'
 
@@ -32,7 +32,7 @@ const { filterState } = useCommand()
   >
     <InputGroup class="bg-input/30 border-input/30 h-8! rounded-lg! shadow-none! *:data-[slot=input-group-addon]:pl-2!">
       <ListboxFilter
-        v-bind="{ ...forwardedProps, ...$attrs }"
+        v-bind="{ ...forwardedProps, ...$attrs, ...NO_AUTOFILL }"
         v-model="filterState.search"
         data-slot="command-input"
         auto-focus

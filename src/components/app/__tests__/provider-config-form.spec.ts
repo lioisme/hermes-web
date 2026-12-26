@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { reactive } from 'vue'
+import { mountInHost } from '@/tests/host'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { providerInstancesApi } from '@/api'
 import type { ProviderDriver, ProviderInstance } from '@/api'
@@ -7,12 +9,13 @@ import ProviderConfigForm from '@/components/app/ProviderConfigForm.vue'
 import DriverConfigForm from '@/components/app/DriverConfigForm.vue'
 import NumberInput from '@/components/app/NumberInput.vue'
 import { NumberField } from '@/components/ui/number-field'
+import { Select } from '@/components/ui/select'
 import ProviderCreatePage from '@/pages/console/ProviderCreatePage.vue'
 import ProviderConfigPage from '@/pages/console/ProviderConfigPage.vue'
 import { ALL_LANGS, setLang, t } from '@/locales'
 import * as notify from '@/lib/notify'
 import type { ProviderFormState } from '@/lib/providerForm'
-import { formStateFromInstance, initialFormState, PROVIDER_CAPACITY_KEYS } from '@/lib/providerForm'
+import { formStateFromInstance, initialFormState, PROVIDER_CAPACITY_KEYS, toUpdateBody } from '@/lib/providerForm'
 
 /**
  * ACTINIUM_V1 D5:配置表单**双模一致**的结构判据(任务书 AC-09/AC-10/AC-11)。
@@ -92,6 +95,75 @@ describe('ProviderConfigForm(ACTINIUM D5)', () => {
     expect(skeleton(edit.html())).toBe(skeleton(create.html()))
     create.unmount()
     edit.unmount()
+  })
+
+  it('代理显隐不写入草稿，替换、清除、取消清除按 Checkbox 的真实事件提交', async () => {
+    const reveal = vi.spyOn(providerInstancesApi, 'revealProxy').mockResolvedValue('https://saved.example')
+    const state = reactive(formStateFromInstance({ ...INSTANCE, has_proxy_url: true, proxy_url_hint: 'https://masked.example' }))
+    const w = mountInHost(ProviderConfigForm, {
+      props: {
+        mode: 'edit', driver: DRIVER, uid: INSTANCE.id, modelValue: state,
+        'onUpdate:modelValue': (value: ProviderFormState) => { Object.assign(state, value) },
+      },
+    })
+    const config = () => toUpdateBody(state).config
+    const input = w.get<HTMLInputElement>('#provider-proxy-url')
+    const eye = w.get('[data-testid="provider-proxy-reveal"]')
+    const clear = w.get('[data-testid="provider-proxy-clear"]')
+    expect(input.attributes()).toMatchObject({ type: 'password', autocomplete: 'off', spellcheck: 'false' })
+    expect(input.element.value).toBe('')
+    expect(config()).toEqual(INSTANCE.config)
+    expect(reveal).not.toHaveBeenCalled()
+    await eye.trigger('click')
+    await flushPromises()
+    expect(reveal).toHaveBeenCalledWith(INSTANCE.id)
+    expect(input.element.type).toBe('text')
+    expect(input.element.value).toBe('https://saved.example')
+    expect(eye.attributes('aria-label')).toBe(t('common.hide'))
+    expect(config()).toEqual(INSTANCE.config)
+    await eye.trigger('click')
+    expect(input.element.type).toBe('password')
+    expect(input.element.value).toBe('')
+    expect(w.getComponent(ProviderConfigForm).emitted('update:modelValue')).toBeUndefined()
+    await input.setValue('  https://replacement.example  ')
+    await eye.trigger('click')
+    expect(reveal).toHaveBeenCalledTimes(1)
+    expect(config()).toEqual({ ...INSTANCE.config, proxy_url: 'https://replacement.example' })
+    await clear.trigger('click')
+    expect(clear.attributes('aria-checked')).toBe('true')
+    expect(input.element.type).toBe('password')
+    expect(input.element.value).toBe('')
+    expect(config().proxy_url).toBeNull()
+    await clear.trigger('click')
+    expect(config()).toEqual(INSTANCE.config)
+    await clear.trigger('click')
+    await input.setValue('https://other.example')
+    expect(clear.attributes('aria-checked')).toBe('false')
+    expect(config().proxy_url).toBe('https://other.example')
+    w.unmount()
+  })
+
+  it('代理查看失败或实例已切换，不展示旧值也不修改待保存配置', async () => {
+    const reveal = vi.spyOn(providerInstancesApi, 'revealProxy').mockRejectedValueOnce(new Error('unavailable'))
+    const error = vi.spyOn(notify, 'notifyErrorText').mockImplementation(() => {})
+    const w = mountMode('edit')
+    await w.setProps({ uid: INSTANCE.id, modelValue: { ...w.props('modelValue'), has_proxy_url: true } })
+    const eye = w.get('[data-testid="provider-proxy-reveal"]')
+    await eye.trigger('click')
+    await flushPromises()
+    expect(error).toHaveBeenCalledOnce()
+    let resolve!: (url: string) => void
+    reveal.mockReturnValueOnce(new Promise<string>((done) => { resolve = done }))
+    await eye.trigger('click')
+    expect(eye.attributes('disabled')).toBeDefined()
+    await w.setProps({ uid: 'pi_other' })
+    resolve('https://old.example')
+    await flushPromises()
+    const input = w.get<HTMLInputElement>('#provider-proxy-url').element
+    expect(input.type).toBe('password')
+    expect(input.value).toBe('')
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    w.unmount()
   })
 
   it('单卡:恰 1 枚 Card,提交位在该卡页脚(AMERICIUM D5 令⑤)', () => {
@@ -271,6 +343,18 @@ async function mountSavePage(mode: 'create' | 'edit') {
   }
   return { wrapper, form, create, update, warn, setConfig }
 }
+
+it.each(['rotate', 'ordered', 'weighted'] as const)('新建页保存选中的凭证策略 %s', async (credential_policy) => {
+  const page = await mountSavePage('create')
+  await page.setConfig(INSTANCE.config)
+  const policy = page.form.findAllComponents(Select).find(s => s.find('#provider-credential-policy').exists())!
+  policy.vm.$emit('update:modelValue', credential_policy)
+  await flushPromises()
+  await page.form.get('[data-testid="provider-config-submit"]').trigger('click')
+  await flushPromises()
+  expect(page.create).toHaveBeenCalledWith(expect.objectContaining({ credential_policy }))
+  page.wrapper.unmount()
+})
 
 describe('Provider capacity save guards (S05=G6 T1)', () => {
   it('运行态定时重取不覆盖未保存配置草稿', async () => {

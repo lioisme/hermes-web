@@ -189,7 +189,7 @@ async function submitOtp(): Promise<void> {
                 id="login-username"
                 v-model="form.values.username"
                 name="username"
-                autocomplete="username"
+                autocomplete="username" autofill="auth"
                 :placeholder="t('auth.usernamePlaceholder')"
                 :aria-invalid="!!form.errors.username"
                 @input="form.change('username')"
@@ -204,7 +204,7 @@ async function submitOtp(): Promise<void> {
                 id="login-password"
                 v-model="form.values.password"
                 name="password"
-                autocomplete="current-password"
+                autocomplete="current-password" autofill="auth"
                 :aria-invalid="!!form.errors.password"
                 @input="form.change('password')"
                 @blur="form.touch('password')"
@@ -262,7 +262,7 @@ async function submitOtp(): Promise<void> {
                   v-model="otpEmail"
                   name="email"
                   type="email"
-                  autocomplete="email"
+                  autocomplete="email" autofill="auth"
                   :placeholder="t('auth.emailPlaceholder')"
                 />
               </Field>
@@ -273,7 +273,7 @@ async function submitOtp(): Promise<void> {
                     id="login-otp-code"
                     v-model="otpCode"
                     name="one-time-code"
-                    autocomplete="one-time-code"
+                    autocomplete="one-time-code" autofill="auth"
                     inputmode="numeric"
                     class="min-w-0 flex-1"
                   />

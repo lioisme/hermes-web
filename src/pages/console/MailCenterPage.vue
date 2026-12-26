@@ -422,6 +422,7 @@ async function restoreBindings() {
           :gap="4"
           :rows="setsPageSize"
           :toolbar="false"
+          row-height="two-line" :pager="false"
         />
         <Empty
           v-else-if="listHandle.error.value"
@@ -566,6 +567,7 @@ async function restoreBindings() {
           <DialogTitle>{{ editing ? t('mailTemplates.editSetTitle') : t('mailTemplates.createTitle') }}</DialogTitle>
         </DialogHeader>
         <form
+          autocomplete="off"
           novalidate
           @submit.prevent="submit"
         >

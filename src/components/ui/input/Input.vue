@@ -2,21 +2,17 @@
 import type { HTMLAttributes } from 'vue'
 import { computed, ref, useAttrs } from 'vue'
 import { useVModel } from '@vueuse/core'
-import { cn } from '@/lib/utils'
+import { cn, inputAutofill, NO_AUTOFILL } from '@/lib/utils'
 
-/**
- * MERIDIAN_V1 D4:全站防浏览器自动填充 —— 文本输入默认 autocomplete="off"。
- * inheritAttrs:false + 手动 v-bind="$attrs":调用方显式传入的 autocomplete
- * 仍可覆写默认(登录页 username/current-password 等场景不受影响)。
- */
 defineOptions({ inheritAttrs: false })
 
 const attrs = useAttrs()
 const inputElement = ref<HTMLInputElement | null>(null)
 defineExpose({ inputElement })
-const autocomplete = computed(() => (attrs.autocomplete as string | undefined) ?? 'off')
 
 const props = defineProps<{
+  autofill?: 'auth'
+  autocomplete?: string
   defaultValue?: string | number
   modelValue?: string | number
   class?: HTMLAttributes['class']
@@ -42,18 +38,16 @@ const inputClass = computed(() => cn(
   <input
     ref="inputElement"
     v-if="attrs.type === 'file'"
-    v-bind="$attrs"
     data-slot="input"
-    :autocomplete="autocomplete"
+    v-bind="{ ...$attrs, ...NO_AUTOFILL }"
     :class="inputClass"
   >
   <input
     ref="inputElement"
     v-else
-    v-bind="$attrs"
     v-model="modelValue"
     data-slot="input"
-    :autocomplete="autocomplete"
+    v-bind="{ ...$attrs, ...inputAutofill(props.autofill, props.autocomplete) }"
     :class="inputClass"
   >
 </template>

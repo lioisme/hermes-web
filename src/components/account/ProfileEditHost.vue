@@ -185,7 +185,7 @@ async function submitPassword() {
             id="set-username"
             v-model="usernameForm.values.username"
             name="username"
-            autocomplete="username"
+            autocomplete="username" autofill="auth"
             @input="usernameForm.change('username')"
             @blur="usernameForm.touch('username')"
           />
@@ -197,7 +197,7 @@ async function submitPassword() {
             id="set-username-pw"
             v-model="usernameForm.values.current_password"
             name="current_password"
-            autocomplete="current-password"
+            autocomplete="current-password" autofill="auth"
             @input="usernameForm.change('current_password')"
             @blur="usernameForm.touch('current_password')"
           />
@@ -248,7 +248,7 @@ async function submitPassword() {
             v-model="emailForm.values.new_email"
             name="new_email"
             type="email"
-            autocomplete="email"
+            autocomplete="email" autofill="auth"
             @input="emailForm.change('new_email')"
             @blur="emailForm.touch('new_email')"
           />
@@ -260,7 +260,7 @@ async function submitPassword() {
             id="set-email-pw"
             v-model="emailForm.values.current_password"
             name="current_password"
-            autocomplete="current-password"
+            autocomplete="current-password" autofill="auth"
             @input="emailForm.change('current_password')"
             @blur="emailForm.touch('current_password')"
           />
@@ -292,6 +292,7 @@ async function submitPassword() {
         <Field>
           <FieldLabel for="set-email-code">{{ t('authVerify.code') }}</FieldLabel>
           <InputOTP
+            autofill="auth"
             id="set-email-code"
             v-model="emailCode"
             :maxlength="config.verification.codeLength"
@@ -350,7 +351,7 @@ async function submitPassword() {
             id="set-pw-old"
             v-model="passwordForm.values.current_password"
             name="current_password"
-            autocomplete="current-password"
+            autocomplete="current-password" autofill="auth"
             @input="passwordForm.change('current_password')"
             @blur="passwordForm.touch('current_password')"
           />
@@ -362,7 +363,7 @@ async function submitPassword() {
             id="set-pw-new"
             v-model="passwordForm.values.password"
             name="password"
-            autocomplete="new-password"
+            autocomplete="new-password" autofill="auth"
             @input="passwordForm.change('password')"
             @blur="passwordForm.touch('password')"
           />
@@ -374,7 +375,7 @@ async function submitPassword() {
             id="set-pw-confirm"
             v-model="passwordForm.values.confirmPassword"
             name="confirmPassword"
-            autocomplete="new-password"
+            autocomplete="new-password" autofill="auth"
             @input="passwordForm.change('confirmPassword')"
             @blur="passwordForm.touch('confirmPassword')"
           />

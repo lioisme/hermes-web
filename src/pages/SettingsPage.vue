@@ -3,11 +3,11 @@ import type { AcceptableValue } from '@/components/ui/select'
 import { computed } from 'vue'
 import { ALL_LANGS, setLang, t, lang, type Lang, type MessageKey } from '@/locales'
 import { useUiStore, type ThemeMode } from '@/stores/ui'
-import { GatewayConnectionForm, PageHeader } from '@/lib/components'
+import { PageHeader } from '@/lib/components'
 import { CARD_W } from '@/lib/cards'
 import { MAX_PAGE_SIZE, PAGE_SIZE_OPTIONS, normalizePageSize } from '@/lib/list'
 import { setTokenUnitMode, tokenUnitMode, type TokenUnitMode } from '@/lib/tokenUnits'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Field, FieldLabel } from '@/components/ui/field'
@@ -156,21 +156,6 @@ const tokenUnitOptions = computed<Array<{ value: TokenUnitMode, label: string }>
             <FieldLabel for="settings-sidebar-icons">{{ t('settings.sidebarIcons') }}</FieldLabel>
           </div>
         </Field>
-      </CardContent>
-    </Card>
-
-    <!-- OGANESSON_V1 T2.2:网关地址。纯本机偏好(与主题同级),独立成卡;
-         冷启动失联时同一表单由 GatewayConnectionHost 以对话框弹出 -->
-    <Card
-      :class="CARD_W.settings"
-      data-testid="settings-connection"
-    >
-      <CardHeader>
-        <CardTitle>{{ t('connection.title') }}</CardTitle>
-        <CardDescription>{{ t('connection.description') }}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <GatewayConnectionForm />
       </CardContent>
     </Card>
   </div>

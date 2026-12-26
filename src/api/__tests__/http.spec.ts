@@ -300,13 +300,13 @@ describe('SPECTRUM_V1 D8: OAuth 端点鉴权头与刷新语义', () => {
 })
 
 describe('STACK_V1 SE-01：authorizedFetch 复用同一鉴权/刷新腿（SSE 不得另起一套）', () => {
-  const headersOf = (call: unknown) => (call as [unknown, RequestInit])[1].headers as Record<string, string>
+  const headersOf = (call: unknown) => new Headers((call as [unknown, RequestInit])[1].headers)
 
   it('access 过期 → 401 经单飞刷新后重放一次成功（旧形态直抛「须重登」）', async () => {
     const calls: unknown[] = []
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
       calls.push([url, init])
-      const sent = (init.headers as Record<string, string>).Authorization
+      const sent = new Headers(init.headers).get('Authorization')
       return new Response(sent === `Bearer ${token0}` ? null : '{"ok":1}', {
         status: sent === `Bearer ${token0}` ? 401 : 200,
       })
@@ -319,7 +319,7 @@ describe('STACK_V1 SE-01：authorizedFetch 复用同一鉴权/刷新腿（SSE �
     expect(res.status).toBe(200)
     expect(postSpy).toHaveBeenCalledOnce()
     expect(calls).toHaveLength(2)
-    expect(headersOf(calls[1]).Authorization).toBe(`Bearer ${token1}`)
+    expect(headersOf(calls[1]).get('Authorization')).toBe(`Bearer ${token1}`)
     vi.unstubAllGlobals()
   })
 
@@ -345,13 +345,13 @@ describe('STACK_V1 SE-01：authorizedFetch 复用同一鉴权/刷新腿（SSE �
   })
 
   it('语种头与 axios 同源（旧 SSE 腿不发 Accept-Language）', async () => {
-    let seen: Record<string, string> | undefined
+    let seen: Headers | undefined
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
-      seen = init.headers as Record<string, string>
+      seen = new Headers(init.headers)
       return new Response(null, { status: 200 })
     }))
     await authorizedFetch('/v1/chat/completions')
-    expect(seen?.['Accept-Language']).toBe(bcp47Of(lang.value))
+    expect(seen?.get('Accept-Language')).toBe(bcp47Of(lang.value))
     vi.unstubAllGlobals()
   })
 })

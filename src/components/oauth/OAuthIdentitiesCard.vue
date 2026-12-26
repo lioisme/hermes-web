@@ -145,6 +145,16 @@ async function confirmLink(): Promise<void> {
       </CardTitle>
     </CardHeader>
     <CardContent class="flex flex-col gap-3">
+      <FilterBar v-if="!readonly">
+        <FilterSelect
+          width="w-full justify-between font-normal sm:w-40"
+          :model-value="statusFilter"
+          :options="statusOptions"
+          :label="t('oauth.statusFilter')"
+          testid="oauth-status-select"
+          @update:model-value="(v) => { statusFilter = v as 'all' | 'linked' | 'available' }"
+        />
+      </FilterBar>
       <TablePanelSkeleton
         v-if="firstLoad"
         bare
@@ -152,6 +162,7 @@ async function confirmLink(): Promise<void> {
         :rows="4"
         :toolbar="false"
         :pager="false"
+        :columns="readonly ? 3 : 4" :row-height="readonly ? 'compact' : 'two-line'"
       />
       <Empty
         v-else-if="oauth.error.value && !displayRows.length"
@@ -171,16 +182,6 @@ async function confirmLink(): Promise<void> {
              交互态 绑定/解绑,只读态(管理员看他人)零操作列;状态筛选 全部/已关联/可关联;
              行级刷新随 D10 移除。 -->
         <div class="flex flex-col gap-3">
-          <FilterBar v-if="!readonly">
-            <FilterSelect
-              width="w-full justify-between font-normal sm:w-40"
-              :model-value="statusFilter"
-              :options="statusOptions"
-              :label="t('oauth.statusFilter')"
-              testid="oauth-status-select"
-              @update:model-value="(v) => { statusFilter = v as 'all' | 'linked' | 'available' }"
-            />
-          </FilterBar>
           <!-- UNPENTENNIUM D1:widget 形态(Telegram)绑定装配位 —— 载荷桥接
                既有 /auth 回调页,登录/绑定闭环全复用 -->
           <TelegramLoginWidget
@@ -319,7 +320,7 @@ async function confirmLink(): Promise<void> {
               id="oauth-link-pw"
               v-model="linkForm.values.current_password"
               name="current_password"
-              autocomplete="current-password"
+              autocomplete="current-password" autofill="auth"
               @input="linkForm.change('current_password')"
               @blur="linkForm.touch('current_password')"
             />

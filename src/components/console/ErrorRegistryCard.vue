@@ -145,26 +145,26 @@ onMounted(load)
       <CardTitle>{{ t('routing.errorRegistryTitle') }}</CardTitle>
     </CardHeader>
     <CardContent class="relative flex flex-col gap-3">
+      <FilterBar>
+        <SearchInput
+          v-model="query"
+          :placeholder="t('routing.errorRegistrySearch')"
+          testid="error-registry-search"
+        />
+        <span v-if="loadedOnce" class="text-xs text-muted-foreground">
+          {{ t('routing.errorRegistryCount', { shown: filtered.length, total: totalFiltered }) }}
+        </span>
+      </FilterBar>
       <TablePanelSkeleton
         v-if="!loadedOnce && loading"
         bare
         :gap="3"
-        :toolbar="true"
+        :toolbar="false"
         :pager="false"
+        :columns="6" row-height="two-line"
       />
 
       <template v-else>
-        <FilterBar>
-          <SearchInput
-            v-model="query"
-            :placeholder="t('routing.errorRegistrySearch')"
-            testid="error-registry-search"
-          />
-          <span class="text-xs text-muted-foreground">
-            {{ t('routing.errorRegistryCount', { shown: filtered.length, total: totalFiltered }) }}
-          </span>
-        </FilterBar>
-
         <Empty v-if="filtered.length === 0">
           <EmptyHeader>
             <EmptyMedia variant="icon">

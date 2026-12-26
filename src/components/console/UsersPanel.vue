@@ -675,6 +675,7 @@ function roleOf(row: AdminUserRow) {
           :gap="4"
           :rows="pageSize"
           :toolbar="false"
+          :columns="7" row-height="stacked" :mobile-fields="5"
         />
         <!-- SPECTRUM D7:错误/空双分 —— 失败态才出重试,此前错误被渲染成纯空误导 -->
         <Empty
@@ -1023,6 +1024,7 @@ function roleOf(row: AdminUserRow) {
           <DialogTitle>{{ t('users.profileTitle', { name: profileTarget?.user.username ?? '' }) }}</DialogTitle>
         </DialogHeader>
         <form
+          autocomplete="off"
           novalidate
           @submit.prevent="submitProfile"
         >
@@ -1074,6 +1076,7 @@ function roleOf(row: AdminUserRow) {
           <DialogTitle>{{ t('users.resetPasswordTitle', { name: pwdTarget?.user.username ?? '' }) }}</DialogTitle>
         </DialogHeader>
         <form
+          autocomplete="off"
           novalidate
           @submit.prevent="submitPassword"
         >
@@ -1083,7 +1086,7 @@ function roleOf(row: AdminUserRow) {
               <PasswordInput
                 id="new-password"
                 v-model="pwdForm.values.password"
-                autocomplete="new-password"
+                autocomplete="off"
                 :aria-invalid="!!pwdForm.errors.password"
                 @input="pwdForm.change('password')"
                 @blur="pwdForm.touch('password')"
@@ -1120,6 +1123,7 @@ function roleOf(row: AdminUserRow) {
           <DialogTitle>{{ t('users.createUser') }}</DialogTitle>
         </DialogHeader>
         <form
+          autocomplete="off"
           novalidate
           @submit.prevent="submitCreateUser"
         >
@@ -1129,7 +1133,6 @@ function roleOf(row: AdminUserRow) {
               <Input
                 id="create-username"
                 v-model="createForm.values.username"
-                name="username"
                 autocomplete="off"
                 :aria-invalid="!!createForm.errors.username"
                 @input="createForm.change('username')"
@@ -1142,7 +1145,7 @@ function roleOf(row: AdminUserRow) {
               <PasswordInput
                 id="create-password"
                 v-model="createForm.values.password"
-                autocomplete="new-password"
+                autocomplete="off"
                 :aria-invalid="!!createForm.errors.password"
                 @input="createForm.change('password')"
                 @blur="createForm.touch('password')"
@@ -1218,6 +1221,7 @@ function roleOf(row: AdminUserRow) {
         </KvRow>
         <!-- 调整表单:金额带符号 USD(正充值/负扣减),成功后重拉余额与流水 -->
         <form
+          autocomplete="off"
           novalidate
           @submit.prevent="submitAdjust"
         >
@@ -1280,6 +1284,7 @@ function roleOf(row: AdminUserRow) {
             :gap="0"
             :rows="walletTxPageSize"
             :toolbar="false"
+            :columns="4" pager-class="mt-0"
           />
           <p
             v-else-if="walletTx.length === 0"

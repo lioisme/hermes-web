@@ -489,6 +489,7 @@ async function runRouteBatch(kind: 'enable' | 'disable' | 'delete'): Promise<voi
           :gap="0"
           :rows="routePageSize"
           :toolbar="false"
+          :columns="7" row-height="two-line"
         />
         <Empty
           v-else-if="routes.length === 0"
@@ -633,7 +634,7 @@ async function runRouteBatch(kind: 'enable' | 'disable' | 'delete'): Promise<voi
         <DialogHeader>
           <DialogTitle>{{ mappingEditing ? t('provider.editMapping') : t('provider.addMapping') }}</DialogTitle>
         </DialogHeader>
-        <form @submit.prevent="submitMapping">
+        <form autocomplete="off" @submit.prevent="submitMapping">
           <FieldGroup>
             <!-- LAWRENCIUM_V1 D3(令④):先选实例,再选该实例内模型 -->
             <Field>

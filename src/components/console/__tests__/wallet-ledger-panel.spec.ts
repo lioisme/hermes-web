@@ -79,7 +79,7 @@ describe('WalletLedgerPanel', () => {
     await input.setValue('bob')
     await input.trigger('change')
     await vi.waitFor(() => {
-      expect(mocked).toHaveBeenCalledWith(expect.objectContaining({ q: 'bob', page: 1 }))
+      expect(mocked).toHaveBeenCalledWith(expect.objectContaining({ q: 'bob', page: 1 }), expect.any(AbortSignal))
     })
     expect(w.text()).toContain(t('platformAccount.emptyLedger'))
     w.unmount()

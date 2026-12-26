@@ -154,6 +154,7 @@ async function remove(p: OAuthProviderAdminDto) {
         :rows="6"
         :toolbar="false"
         :pager="false"
+        row-height="two-line"
       />
       <Empty v-else-if="providers.length === 0">
         <EmptyHeader>

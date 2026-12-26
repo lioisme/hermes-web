@@ -38,7 +38,7 @@ type ListKeys<T> = Extract<
 
 export type AsyncDataOptions<T> = {
   /** 挂载即取(缺省 true;`false` = 等调用方 `run()`,如弹层内按需加载) */
-  immediate?: boolean
+  immediate?: boolean | Ref<boolean>
   /**
    * STACK_V1 ST-01:给了 `queryKey` 才**跨组件共享**(vue-query 的 in-flight 去重与失效面)。
    * 键必须是该次读的**全部**判别输入(页码/筛选/路径参数),漏一项 = 读到别处的数据。
@@ -148,7 +148,7 @@ export function useAsyncData<T>(
   const q = useQuery({
     queryKey,
     queryFn: ({ signal }) => fn(signal),
-    enabled: opts.immediate !== false,
+    enabled: opts.immediate ?? true,
     // 旧门面零重试零缓存 ⇒ 这两项必须钉死,否则「挂载即取」变成「按需复用」。
     // 要缓存的读点(共享 queryKey + 常量载荷)显式覆写 ⇒ 行为变更永远是调用方点名要的。
     retry: false,

@@ -419,6 +419,7 @@ async function submitRename(): Promise<void> {
           :gap="0"
           :rows="keyPageSize"
           :toolbar="false"
+          :columns="7" row-height="two-line" :mobile-fields="3" :pager="false"
         />
         <!-- SPECTRUM D7:错误/空双分 —— 失败态才出重试,此前错误被渲染成纯空误导 -->
         <Empty
@@ -703,6 +704,7 @@ async function submitRename(): Promise<void> {
           <DialogTitle>{{ t('keys.createKey') }}</DialogTitle>
         </DialogHeader>
         <form
+          autocomplete="off"
           novalidate
           class="flex flex-col gap-4"
           @submit.prevent="submitCreate"
@@ -761,6 +763,7 @@ async function submitRename(): Promise<void> {
           <DialogTitle>{{ t('keys.renameTitle') }}</DialogTitle>
         </DialogHeader>
         <form
+          autocomplete="off"
           novalidate
           class="flex flex-col gap-4"
           @submit.prevent="submitRename"

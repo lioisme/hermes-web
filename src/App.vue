@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import ConfirmHost from '@/components/app/ConfirmHost.vue'
 import AnnouncementPopupHost from '@/components/layout/AnnouncementPopupHost.vue'
-import GatewayConnectionHost from '@/components/layout/GatewayConnectionHost.vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import { applyFavicon } from '@/lib/favicon'
@@ -40,8 +39,6 @@ watchEffect(() => applyFavicon(publicConfig.siteAvatarUrl))
     <LoadingOverlay :active="!booted" />
     <Toaster position="top-center" />
     <ConfirmHost />
-    <!-- OGANESSON_V1 T2.2:连不上网关时的改址入口(设置页之外唯一的一处) -->
-    <GatewayConnectionHost />
     <!-- 令②(第一百一十九次):公告主动弹窗唯一宿主(展示不置已读) -->
     <AnnouncementPopupHost />
   </TooltipProvider>

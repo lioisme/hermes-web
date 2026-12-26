@@ -162,6 +162,7 @@ function switchRef(key: string): Ref<boolean> {
         class="h-24"
       />
       <form
+        autocomplete="off"
         v-else
         novalidate
         @submit.prevent="savePayment"

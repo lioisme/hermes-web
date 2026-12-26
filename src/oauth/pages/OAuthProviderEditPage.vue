@@ -257,6 +257,7 @@ async function save(): Promise<void> {
       </CardHeader>
       <CardContent>
         <form
+          autocomplete="off"
           class="grid gap-4"
           novalidate
           @submit.prevent="save"
@@ -300,7 +301,7 @@ async function save(): Promise<void> {
             <PasswordInput
               id="oauth-client-secret"
               v-model="clientSecret"
-              autocomplete="new-password"
+              autocomplete="off"
             />
           </Field>
 

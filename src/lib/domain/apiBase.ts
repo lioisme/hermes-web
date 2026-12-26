@@ -10,7 +10,8 @@
 /** 把输入折成合法网关 origin;空或非法 = `null`。 */
 export function normalizeApiBase(raw: string | null | undefined): string | null {
   const text = (raw ?? '').trim()
-  if (!text) return null
+  // URL 会修正反斜杠、点段和空查询串；在解析前先拒绝非 origin 写法。
+  if (!/^https?:\/\/[^/?#@\\\s,]+\/?$/i.test(text)) return null
   let url: URL
   try {
     url = new URL(text)
@@ -18,7 +19,18 @@ export function normalizeApiBase(raw: string | null | undefined): string | null 
   catch {
     return null
   }
-  const originOnly = url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password
-  if (!originOnly || (url.protocol !== 'https:' && url.protocol !== 'http:')) return null
   return url.origin
+}
+
+/** 解析构建期的有序候选；空值 = 同源单候选，非法值直接返回 null。 */
+export function normalizeApiBases(raw: string | null | undefined): string[] | null {
+  const text = (raw ?? '').trim()
+  if (!text) return ['']
+  const result: string[] = []
+  for (const item of text.split(',')) {
+    const candidate = normalizeApiBase(item)
+    if (candidate === null) return null
+    if (!result.includes(candidate)) result.push(candidate)
+  }
+  return result
 }

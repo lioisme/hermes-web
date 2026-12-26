@@ -111,6 +111,7 @@ async function save(): Promise<void> {
         />
       </div>
       <form
+        autocomplete="off"
         v-else
         class="flex flex-col gap-6"
         @submit.prevent="save"

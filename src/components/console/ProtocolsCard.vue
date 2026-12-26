@@ -4,10 +4,10 @@
  * 默认全部启用、支持启停」)。
  *
  * 数据面 = `GET/PUT /admin/settings` 的 `protocols` 快照(编译期注册表 ×
- * 逐协议启停;缺行 = 启用)。挂路由治理页顶部(协议是路由的准入面,同属
- * 路由治理域);停用即时生效(下一请求入口 404 protocol_disabled)。
+ * 逐协议启停;缺行 = 启用)。在路由治理的协议管理 Tab 按需挂载；
+ * 停用即时生效(下一请求入口 404 protocol_disabled)。
  */
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { settingsApi } from '@/api'
 import type { SystemSettings } from '@/api'
 import { t } from '@/locales'
@@ -59,7 +59,6 @@ async function toggle(wire: string, on: boolean): Promise<void> {
 }
 
 void load()
-watch(() => rows.value.length, () => { /* 声明消费面占位 */ })
 </script>
 
 <template>
@@ -70,10 +69,15 @@ watch(() => rows.value.length, () => { /* 声明消费面占位 */ })
       </CardTitle>
     </CardHeader>
     <CardContent class="relative flex flex-col gap-2">
-      <Skeleton
-        v-if="loading"
-        class="h-24"
-      />
+      <div v-if="loading" class="flex flex-col gap-2" aria-busy="true">
+        <div v-for="i in 4" :key="i" class="flex items-center justify-between gap-4">
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <Skeleton class="h-4 w-40 max-w-full" />
+            <Skeleton class="h-3 w-28 max-w-full" />
+          </div>
+          <Skeleton class="h-5 w-8 rounded-full" />
+        </div>
+      </div>
       <template v-else>
         <div
           v-for="row in rows"
@@ -83,7 +87,7 @@ watch(() => rows.value.length, () => { /* 声明消费面占位 */ })
         >
           <div class="flex min-w-0 flex-col">
             <span class="text-sm font-medium">{{ protocolLabel(row.wire) }}</span>
-            <span class="font-mono text-xs text-muted-foreground">{{ row.ingressPrefix }}</span>
+            <span class="font-mono text-xs wrap-anywhere text-muted-foreground">{{ row.ingressPrefix }}</span>
           </div>
           <!-- THULIUM_V1 D8(令⑤):开关自身已表状态,前置「开/关」Badge 属双载体
                冗余(且与策略表裸 Switch 形态不一致)⇒ 删 Badge,仅留 Switch -->

@@ -1202,6 +1202,7 @@ onMounted(async () => {
             class="h-10"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="saveBrand"
@@ -1234,6 +1235,7 @@ onMounted(async () => {
                依赖;THORIUM D6/R-2 自绘件退役,详见 native_controls 具名例外与
                EXCEPTIONS 改判段);hex 框供精确复现,「恢复默认」= PUT 空串清覆写。 -->
           <form
+            autocomplete="off"
             novalidate
             @submit.prevent="submitBrandColor(brandColorText.trim().toLowerCase())"
           >
@@ -1285,6 +1287,7 @@ onMounted(async () => {
           <!-- STRONTIUM_V1 D14(业主令⑲):网站图标自定义(自定义 URL;版权/关于
                恒用项目图标,不受此值影响 V372)。空串 = 恢复出厂图标。 -->
           <form
+            autocomplete="off"
             novalidate
             data-testid="settings-site-avatar-form"
             @submit.prevent="saveSiteAvatar"
@@ -1345,6 +1348,7 @@ onMounted(async () => {
             class="h-10"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="saveMaxKeys"
@@ -1391,6 +1395,7 @@ onMounted(async () => {
             class="h-10"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="savePrefix"
@@ -1482,6 +1487,7 @@ onMounted(async () => {
             class="h-24"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="saveCapacity"
@@ -1623,6 +1629,7 @@ onMounted(async () => {
         </CardHeader>
         <CardContent>
           <form
+            autocomplete="off"
             novalidate
             @submit.prevent="saveErrorMessages"
           >
@@ -1721,6 +1728,7 @@ onMounted(async () => {
             class="h-24"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="saveInferencePolicy"
@@ -1796,6 +1804,7 @@ onMounted(async () => {
             class="h-24"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="saveUpstreamTimeouts"
@@ -1878,6 +1887,7 @@ onMounted(async () => {
             class="h-24"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="saveAttemptCap"
@@ -1922,6 +1932,7 @@ onMounted(async () => {
             class="h-24"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="saveResilience"
@@ -2154,6 +2165,7 @@ onMounted(async () => {
         </CardHeader>
         <CardContent>
           <form
+            autocomplete="off"
             novalidate
             @submit.prevent="savePolicy"
           >
@@ -2268,6 +2280,7 @@ onMounted(async () => {
         </CardHeader>
         <CardContent>
           <form
+            autocomplete="off"
             novalidate
             @submit.prevent="saveAuthRate"
           >
@@ -2306,6 +2319,7 @@ onMounted(async () => {
             class="h-24"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="saveJwtTtl"
@@ -2357,6 +2371,7 @@ onMounted(async () => {
             class="h-24"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="saveTrustedProxy"
@@ -2400,6 +2415,7 @@ onMounted(async () => {
             class="h-24"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="saveVerification"
@@ -2501,6 +2517,7 @@ onMounted(async () => {
             class="h-24"
           />
           <form
+            autocomplete="off"
             v-else
             novalidate
             @submit.prevent="saveLoginThrottle"

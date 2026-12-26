@@ -451,6 +451,7 @@ async function removeLine(line: IngressLineDto) {
       <!-- 添加行:清单在上、输入在下(全站两池同纪律,MERIDIAN D4)。
            `form-row` 已自带窄屏堆叠与 `align-items:flex-end` ⇒ 行内不再复述(③)。 -->
       <form
+        autocomplete="off"
         class="form-row"
         @submit.prevent="addLine"
       >

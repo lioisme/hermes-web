@@ -5,7 +5,7 @@ import vue from '@vitejs/plugin-vue'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { migrateStorageNamespace, STORAGE_KEYS } from './src/lib/storage'
-import { normalizeApiBase } from './src/lib/domain/apiBase'
+import { normalizeApiBases } from './src/lib/domain/apiBase'
 import { ALL_LANGS, DOCUMENT_LANGS } from './src/locales/langs'
 import { KNOWN_REDIRECT_PATHS, PRIVATE_PREFIXES, SEO_ROUTES } from './src/lib/seo'
 import zhDict from './src/locales/zh'
@@ -14,21 +14,21 @@ import jaDict from './src/locales/ja'
 import koDict from './src/locales/ko'
 import ptDict from './src/locales/pt'
 
-// 后端默认 127.0.0.1:2017（--port/--bind 可覆盖）；网关不放行 dev 来源,故 dev 必须同源代理
+// 后端默认 127.0.0.1:2017（--port/--bind 可覆盖）；默认同源代理，不要求网关开启 CORS
 const apiTarget = process.env.HERMES_ROUTER_API_TARGET ?? 'http://127.0.0.1:2017'
 
 /**
  * OGANESSON_V1 T2.2(前后端分仓):两项部署入参在**构建期**校验 —— 静默忽略一个写错的
  * 网关地址等于把「指向别处」的构建发上线。只读真实环境变量(各托管平台注入的形态);
  * `.env*` 文件不入库,也不作为它们的来源。
- * · `VITE_API_BASE_URL`:静态站独立托管本应用时的网关 origin;空 = 同源(二进制内嵌部署)。
- *   规则与运行期同一函数(`lib/domain/apiBase.ts`),不写第二份。
+ * · `VITE_API_BASE_URL`:静态站独立托管本应用时的网关 origin 候选列表,逗号分隔,空 = 同源。
+ *   每项按顺序校验且去重；规则与运行期同一函数(`lib/domain/apiBase.ts`)。
  * · `VITE_BASE_PATH`:站点挂载的子路径(GitHub Pages 项目站等);须以 `/` 开头 —— Vite 把
  *   不带前导斜杠的值当「相对 base」,而 vue-router 的 history 需要绝对路径。
  */
 const apiBaseEnv = process.env.VITE_API_BASE_URL?.trim() ?? ''
-if (apiBaseEnv !== '' && normalizeApiBase(apiBaseEnv) === null) {
-  throw new Error(`VITE_API_BASE_URL 只接受 http(s) origin(协议与主机,不含路径),当前:"${apiBaseEnv}"`)
+if (normalizeApiBases(apiBaseEnv) === null) {
+  throw new Error('VITE_API_BASE_URL 只接受逗号分隔的 http(s) origin(协议与主机,不含路径)')
 }
 const basePath = process.env.VITE_BASE_PATH?.trim() || '/'
 if (!basePath.startsWith('/')) throw new Error(`VITE_BASE_PATH 须以 / 开头,当前:"${basePath}"`)

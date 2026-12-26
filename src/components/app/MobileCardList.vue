@@ -12,10 +12,14 @@ import { MorphIcon } from 'morphicons/vue'
 import { computed } from 'vue'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
+import MobileCard from './MobileCard.vue'
 
 const props = withDefaults(defineProps<{
   rows: unknown[]
   loading?: boolean
+  skeletonCount?: number
+  skeletonFields?: number
+  skeletonActions?: boolean
   /** 空态标题/描述(默认 common.noResults 由页面给;本件只承载官方 Empty 习语)。 */
   emptyTitle?: string
   emptyDescription?: string
@@ -34,18 +38,19 @@ const isEmpty = computed(() => !props.loading && props.rows.length === 0)
     :data-testid="`${testid}-loading`"
     aria-busy="true"
   >
-    <div v-for="i in 4" :key="i" class="flex flex-col gap-2.5 px-3.5 py-3">
-      <div class="flex items-center justify-between gap-3">
-        <Skeleton class="h-4 w-32" />
-        <Skeleton class="h-5 w-16 rounded-md" />
-      </div>
+    <MobileCard v-for="i in (skeletonCount ?? (rows.length || 4))" :key="i">
+      <template #title><Skeleton class="h-5 w-32 max-w-full" /></template>
+      <template #badge><Skeleton class="h-5 w-16" /></template>
       <div class="grid grid-cols-2 gap-x-4 gap-y-2.5">
-        <div v-for="j in 4" :key="j" class="min-w-0 space-y-1">
-          <Skeleton class="h-3 w-10" />
-          <Skeleton class="h-4 w-full" />
+        <div v-for="j in (skeletonFields ?? 4)" :key="j" class="min-w-0 space-y-0.5">
+          <Skeleton class="h-4 w-10" />
+          <Skeleton class="h-5 w-full" />
         </div>
       </div>
-    </div>
+      <template v-if="skeletonActions" #actions>
+        <Skeleton class="h-8 w-24 pointer-coarse:min-h-11" />
+      </template>
+    </MobileCard>
   </div>
   <div
     v-else-if="isEmpty"

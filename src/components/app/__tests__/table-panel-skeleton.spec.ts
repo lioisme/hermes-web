@@ -21,7 +21,7 @@ describe('TablePanelSkeleton 统一列表几何', () => {
       expect(row.classes()).toContain('rounded-none')
     }
     expect(w.find('.h-10').exists()).toBe(true)
-    expect(w.find('.mt-4.h-8').exists()).toBe(true)
+    expect(w.find('[data-skeleton-pager]').classes()).toContain('mt-4')
   })
 
   it('gap=0 与双行档可表达真实面板节奏', () => {

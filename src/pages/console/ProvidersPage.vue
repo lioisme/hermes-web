@@ -235,6 +235,7 @@ function actionsOf(row: ProviderInstance) {
     <TablePanelSkeleton
       v-if="listHandle.phase.value === 'loading' || !driversHandle.loadedOnce.value"
       :gap="4"
+      :columns="9" :rows="pageSize" row-height="two-line" :mobile-fields="7"
     />
     <Card v-else-if="listHandle.phase.value === 'empty'">
       <CardContent class="py-12">

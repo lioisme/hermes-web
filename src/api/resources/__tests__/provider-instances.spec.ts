@@ -113,6 +113,14 @@ describe('providerInstancesApi(实例/模型/凭证/上游 OAuth)', () => {
     expect(endpoints[0]!.built_in).toBe(true)
   })
 
+  it.each(['rotate', 'ordered', 'weighted'] as const)('创建请求及响应保留策略 %s', async (credential_policy) => {
+    const body = { display_name: 'X', driver_name: 'custom', credential_policy }
+    httpMock.post.mockResolvedValueOnce({ data: { provider_instance: { id: 'pi_new', ...body } } })
+    const created = await providerInstancesApi.create(body)
+    expect(httpMock.post).toHaveBeenCalledWith('/api/v1/admin/provider-instances', { ...body, credential_policy })
+    expect(created.credential_policy).toBe(credential_policy)
+  })
+
   it('实例写面:创建/更新/删除', async () => {
     await providerInstancesApi.create({ display_name: 'X', driver_name: 'custom' })
     expect(httpMock.post).toHaveBeenCalledWith('/api/v1/admin/provider-instances', { display_name: 'X', driver_name: 'custom' })

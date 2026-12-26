@@ -14,7 +14,10 @@ import { describe, expect, it } from 'vitest'
  */
 
 const PAGES = [
-  'src/pages/console/RoutingGovernancePage.vue',
+  'src/components/console/RoutingRulesPanel.vue',
+  'src/components/console/RoutingHealthPanel.vue',
+  'src/components/console/RoutingAccountsPanel.vue',
+  'src/components/console/RoutingReplayPanel.vue',
   'src/pages/console/ConsolePaymentsPage.vue',
   'src/components/app/UsageDailyTable.vue', // DUBNIUM D7:admin 日明细表体上收共享件
   'src/components/console/UsersPanel.vue',
