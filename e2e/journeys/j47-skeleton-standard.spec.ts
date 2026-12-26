@@ -22,7 +22,7 @@ for (const route of ROUTES) {
     await expect(panel, '首帧必须有统一列表骨架').toBeVisible()
     await expect(page.locator('[data-slot="empty"]'), '骨架相位不得同屏空态').toHaveCount(0)
 
-    const rows = panel.locator('.divide-y > *')
+    const rows = panel.locator('[data-skeleton-rows] > *')
     expect(await rows.count(), '骨架必须有多行列表结构').toBeGreaterThan(0)
     const heights = await rows.evaluateAll(nodes =>
       nodes.map((n) => Math.round(n.getBoundingClientRect().height)),

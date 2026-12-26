@@ -187,6 +187,8 @@ test('j43 S05:容量GUI保存/在途SSE总闸/本人凭证快照/释放恢复', 
     incoming.resume()
     await ended
     incoming = undefined
+    // 凭证详情停用轮询后按新契约手动重载，核对释放后的运行态快照。
+    await userPage.reload({ waitUntil: 'domcontentloaded' })
     await expect(userPage.getByTestId('capacity-status')).toContainText('0 / 1', { timeout: 12_000 })
     await expect(page.getByTestId('capacity-status')).toContainText('0 / 2', { timeout: 12_000 })
     await expect(page.locator('#provider-max-concurrency')).toHaveValue('7')

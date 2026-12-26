@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Inbox, LayoutGrid, Table2, TriangleAlert } from 'lucide'
 import { MorphIcon } from 'morphicons/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { RouterLink } from 'vue-router'
 import { gatewayApi, modelTagsApi } from '@/api'
@@ -98,11 +98,20 @@ watch(windowHours, () => { void catalogHandle.run() })
 
 // 手动选择只在本页有效；选择前随列表容器而非视口切换，与 StackTable 同一断点。
 const listHost = ref<HTMLElement | null>(null)
-const { width } = useElementSize(listHost, undefined, { box: 'border-box' })
-const narrow = computed(() => {
+function isNarrow(px: number): boolean {
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-  return width.value > 0 && width.value < (TABLE_STACK_MAX_PX / 16) * rem
+  return px > 0 && px < (TABLE_STACK_MAX_PX / 16) * rem
+}
+// 初值按视口预判，挂载后再由容器宽校准；RO 回调只记宽度，换视图延到下一帧，避免 ResizeObserver loop 警告。
+const narrow = ref(isNarrow(window.innerWidth))
+const { width } = useElementSize(listHost, { width: window.innerWidth, height: 0 }, { box: 'border-box' })
+let narrowFrame = 0
+watch(width, (px) => {
+  if (!px) return
+  cancelAnimationFrame(narrowFrame)
+  narrowFrame = requestAnimationFrame(() => { narrow.value = isNarrow(px) })
 })
+onBeforeUnmount(() => cancelAnimationFrame(narrowFrame))
 const manualView = ref<'table' | 'cards'>()
 const view = computed(() => manualView.value ?? (narrow.value ? 'cards' : 'table'))
 
